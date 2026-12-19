@@ -27,6 +27,7 @@ body {
   background-color:var(--bg-deep);
 }
 header {
+  position:sticky; top:0; z-index:10; backdrop-filter:blur(6px);
   display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;
   padding:16px 24px; background:var(--header); color:#ffffff; border-bottom:1px solid var(--line);
 }
