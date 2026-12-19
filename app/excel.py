@@ -14,7 +14,7 @@ def build_workbook(variables: list[dict], results: list[dict]) -> bytes:
     ws.append(headers)
     for cell in ws[1]:
         cell.font = Font(bold=True, color="FFFFFF")
-        cell.fill = PatternFill("solid", fgColor="2F5597")
+        cell.fill = PatternFill("solid", fgColor="0A2A5C")
         cell.alignment = Alignment(vertical="center")
 
     for r in results:
