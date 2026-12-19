@@ -7,6 +7,7 @@
   --link:#2b6cd4; --input:#e8eef7; --input-focus:#ffffff;
   --notice-bg:#ffffff; --badge-bg:#1f5fbf; --badge-text:#ffffff;
   --overlay:rgba(15,31,56,.45); --shadow:0 0 40px rgba(15,31,56,.25);
+  --pattern:url("pattern-light.svg");
   color-scheme: light;
 }
 :root[data-theme="dark"] {
@@ -17,10 +18,11 @@
   --link:#7fb4ff; --input:#132c55; --input-focus:#173462;
   --notice-bg:#0f2448; --badge-bg:#3b82e6; --badge-text:#ffffff;
   --overlay:rgba(2,8,20,.6); --shadow:0 0 40px rgba(0,0,0,.5);
+  --pattern:url("pattern-dark.svg");
   color-scheme: dark;
 }
 * { box-sizing:border-box; }
-body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+body { margin:0; background:var(--bg) var(--pattern) repeat; background-size:320px 340px; color:var(--text); font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
 .mono { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
 
 /* Kopfzeile */
