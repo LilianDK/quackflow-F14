@@ -9,62 +9,71 @@
     (function () {
       var t = null;
       try { t = localStorage.getItem("theme"); } catch (e) {}
-      if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
       document.documentElement.dataset.theme = t;
     })();
   </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1>quackflow-F14 <small>PDF-Extraktion mit LLM</small></h1>
-  <div class="header-right">
-    <div id="health" class="health">Status wird geprüft …</div>
-    <button id="theme-toggle" type="button" aria-label="Farbmodus wechseln"></button>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-name">quackflow-F14</span>
+    <span id="version" class="version mono">v1.0.0</span>
   </div>
+  <button id="theme-toggle" class="ghost" type="button" aria-label="Farbmodus wechseln"></button>
 </header>
+
 <main>
-  <section class="card">
-    <div class="card-head">
-      <h2>1. Variablen definieren</h2>
-      <div>
-        <button id="add-var" class="secondary">+ Variable</button>
-        <button id="save-vars">Speichern</button>
-      </div>
-    </div>
-    <p class="hint">Diese Felder sucht das LLM in jedem PDF. Eine gute Beschreibung verbessert die Trefferqualität.</p>
-    <table class="vars">
-      <thead><tr><th>Name</th><th>Beschreibung (Anweisung ans LLM)</th><th>Typ</th><th></th></tr></thead>
-      <tbody id="var-rows"></tbody>
+  <h1>PDF-Extraktion</h1>
+  <p class="lead">quackflow-F14 liest PDF-Dokumente aus. Der Text wird extrahiert und an das interne LLM übergeben, das die
+    definierten Variablen herausliest. Die Ergebnisse lassen sich prüfen und als Excel exportieren. Es werden keine Daten an eine Public Cloud übertragen.</p>
+
+  <div id="health" class="notice">Status wird geprüft …</div>
+
+  <div class="toolbar">
+    <button id="upload-btn" class="primary">+ PDFs hochladen</button>
+    <button id="vars-btn" class="secondary">Variablen verwalten <span id="var-count" class="badge">0</span></button>
+    <span class="spacer"></span>
+    <button id="clear" class="secondary">Leeren</button>
+    <button id="export" class="secondary" disabled>Excel exportieren</button>
+  </div>
+
+  <label id="drop" class="drop">
+    <input id="file-input" type="file" accept="application/pdf,.pdf" multiple hidden>
+    <strong>PDF hochladen</strong>
+    <span>Dateien hierher ziehen oder klicken. Das interne LLM liest jedes Dokument und füllt die Variablen. Bitte danach prüfen.</span>
+  </label>
+
+  <div class="count"><strong id="doc-count">0</strong> Dokumente</div>
+  <div class="table-wrap">
+    <table class="results">
+      <thead id="res-head"></thead>
+      <tbody id="res-rows"></tbody>
     </table>
-    <div id="var-msg" class="msg"></div>
-  </section>
-
-  <section class="card">
-    <h2>2. PDFs hochladen</h2>
-    <label id="drop" class="drop">
-      <input id="file-input" type="file" accept="application/pdf,.pdf" multiple hidden>
-      <span>PDFs hierher ziehen oder <u>auswählen</u></span>
-    </label>
-  </section>
-
-  <section class="card">
-    <div class="card-head">
-      <h2>3. Ergebnisse</h2>
-      <div>
-        <button id="clear" class="secondary">Leeren</button>
-        <button id="export" disabled>Excel exportieren</button>
-      </div>
-    </div>
-    <div class="table-wrap">
-      <table class="results">
-        <thead id="res-head"></thead>
-        <tbody id="res-rows"></tbody>
-      </table>
-    </div>
-    <p id="empty" class="hint">Noch keine Dokumente verarbeitet.</p>
-  </section>
+  </div>
+  <p id="empty" class="hint">Noch keine Dokumente verarbeitet.</p>
 </main>
+
+<!-- Seitenpanel: Variablen -->
+<div id="overlay" class="overlay" hidden></div>
+<aside id="panel" class="panel" aria-hidden="true" aria-labelledby="panel-title">
+  <div class="panel-head">
+    <h2 id="panel-title">Variablen verwalten</h2>
+    <button id="panel-close" class="icon" aria-label="Schließen">✕</button>
+  </div>
+  <div class="panel-body">
+    <div class="notice">Diese Felder sucht das LLM in jedem PDF. Eine präzise Beschreibung verbessert die Trefferqualität.</div>
+    <p class="hint">Mit <span class="req">*</span> markierte Felder sind Pflicht.</p>
+    <div id="var-list"></div>
+    <button id="add-var" class="secondary">+ Variable hinzufügen</button>
+    <div id="var-msg" class="msg"></div>
+  </div>
+  <div class="panel-foot">
+    <button id="panel-cancel" class="ghost">Abbrechen</button>
+    <button id="save-vars" class="primary">Speichern</button>
+  </div>
+</aside>
 <script src="app.js"></script>
 </body>
 </html>

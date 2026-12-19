@@ -1,62 +1,96 @@
 const TYPES = { text: "Text", number: "Zahl", date: "Datum", boolean: "Ja/Nein" };
-let variables = [];
+let variables = [];   // gespeicherter Stand
+let draft = [];       // Bearbeitungsstand im Panel
 let results = [];
+let seq = 0;
 
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 // ---------- Status ----------
 async function checkHealth() {
+  const box = $("health");
   try {
     const h = await (await fetch("api/health")).json();
-    $("health").textContent = `Extractor: ${h.extractor} · LLM (${h.llm_model}): ${h.llm}`;
-  } catch { $("health").textContent = "Backend nicht erreichbar"; }
+    if (h.version) $("version").textContent = "v" + h.version;
+    const ok = h.extractor === "ok" && h.llm === "ok";
+    const tracing = h.tracing ? " · Tracing: Langfuse" : "";
+    box.className = "notice" + (ok ? "" : " warn");
+    box.innerHTML = ok
+      ? `Bereit: Extractor ok · LLM <code>${esc(h.llm_model)}</code> erreichbar${tracing}.`
+      : `Eingeschränkt: Extractor ${esc(h.extractor)} · LLM <code>${esc(h.llm_model)}</code> ${esc(h.llm)}. Bitte <code>LLM_BASE_URL</code> in der <code>.env</code> prüfen.`;
+  } catch { box.className = "notice warn"; box.textContent = "Backend nicht erreichbar."; }
 }
 
-// ---------- Variablen ----------
+// ---------- Variablen-Panel ----------
 function renderVars() {
-  $("var-rows").innerHTML = variables.map((v, i) => `
-    <tr>
-      <td><input data-i="${i}" data-k="name" value="${esc(v.name)}" placeholder="z. B. Rechnungsnummer"></td>
-      <td><textarea data-i="${i}" data-k="description" rows="1" placeholder="Was genau soll extrahiert werden?">${esc(v.description)}</textarea></td>
-      <td><select data-i="${i}" data-k="type">${Object.entries(TYPES).map(([k, l]) =>
-        `<option value="${k}" ${v.type === k ? "selected" : ""}>${l}</option>`).join("")}</select></td>
-      <td><button class="icon" data-del="${i}" title="Entfernen">✕</button></td>
-    </tr>`).join("");
+  $("var-count").textContent = variables.length;
+  $("var-list").innerHTML = draft.map((v, i) => `
+    <div class="section-label"><span>▾ ${i + 1} · ${esc(v.name || "neue Variable")}</span>
+      <button class="ghost" data-del="${i}">Entfernen</button></div>
+    <div class="field-row">
+      <div class="field"><label>Name <span class="req">*</span></label>
+        <input data-i="${i}" data-k="name" value="${esc(v.name)}" placeholder="z. B. Rechnungsnummer"></div>
+      <div class="field"><label>Typ <span class="req">*</span></label>
+        <select data-i="${i}" data-k="type">${Object.entries(TYPES).map(([k, l]) =>
+          `<option value="${k}" ${v.type === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+    </div>
+    <div class="field"><label>Beschreibung (Anweisung ans LLM)</label>
+      <textarea data-i="${i}" data-k="description" placeholder="Was genau soll extrahiert werden?">${esc(v.description)}</textarea></div>
+  `).join("");
 }
 
-$("var-rows").addEventListener("input", (e) => {
+$("var-list").addEventListener("input", (e) => {
   const { i, k } = e.target.dataset;
-  if (i !== undefined) variables[i][k] = e.target.value;
+  if (i === undefined) return;
+  draft[i][k] = e.target.value;
+  if (k === "name") e.target.closest(".field-row").previousElementSibling.querySelector("span").textContent = `▾ ${+i + 1} · ${e.target.value || "neue Variable"}`;
 });
-$("var-rows").addEventListener("click", (e) => {
-  if (e.target.dataset.del !== undefined) { variables.splice(+e.target.dataset.del, 1); renderVars(); }
+$("var-list").addEventListener("click", (e) => {
+  if (e.target.dataset.del !== undefined) { draft.splice(+e.target.dataset.del, 1); renderVars(); }
 });
-$("add-var").onclick = () => { variables.push({ name: "", description: "", type: "text" }); renderVars(); };
+$("add-var").onclick = () => {
+  draft.push({ name: "", description: "", type: "text" }); renderVars();
+  const inputs = $("var-list").querySelectorAll('input[data-k="name"]'); inputs[inputs.length - 1].focus();
+};
 
-async function saveVars() {
-  const clean = variables.filter((v) => v.name.trim());
+function openPanel() {
+  draft = variables.map((v) => ({ ...v })); renderVars(); $("var-msg").textContent = "";
+  $("overlay").hidden = false; $("panel").classList.add("open"); $("panel").setAttribute("aria-hidden", "false");
+}
+function closePanel() {
+  $("overlay").hidden = true; $("panel").classList.remove("open"); $("panel").setAttribute("aria-hidden", "true");
+}
+$("vars-btn").onclick = openPanel;
+$("panel-close").onclick = closePanel;
+$("panel-cancel").onclick = closePanel;
+$("overlay").onclick = closePanel;
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePanel(); });
+
+$("save-vars").onclick = async () => {
+  const clean = draft.filter((v) => v.name.trim());
   const r = await fetch("api/variables", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(clean) });
   const body = await r.json();
-  if (!r.ok) { $("var-msg").innerHTML = `<span class="status-err">${esc(body.detail?.[0]?.msg || body.detail)}</span>`; return false; }
-  variables = body; renderVars(); renderResults();
-  $("var-msg").innerHTML = `<span class="status-ok">Gespeichert (${variables.length} Variablen).</span>`;
-  return true;
-}
-$("save-vars").onclick = saveVars;
+  if (!r.ok) { $("var-msg").innerHTML = `<span class="status-err">${esc(body.detail?.[0]?.msg || body.detail)}</span>`; return; }
+  variables = body; renderVars(); renderResults(); closePanel();
+};
 
 // ---------- Upload & Verarbeitung ----------
 const drop = $("drop");
 ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", (e) => handleFiles(e.dataTransfer.files));
+$("upload-btn").onclick = () => $("file-input").click();
 $("file-input").addEventListener("change", (e) => { handleFiles(e.target.files); e.target.value = ""; });
 
 async function handleFiles(fileList) {
   const files = [...fileList].filter((f) => f.name.toLowerCase().endsWith(".pdf"));
   if (!files.length) return;
-  if (!(await saveVars())) return; // aktuelle Definition verwenden
-  const entries = files.map((f) => { const r = { filename: f.name, values: null, error: null, running: true }; results.push(r); return [f, r]; });
+  if (!variables.length) { openPanel(); $("var-msg").innerHTML = '<span class="status-err">Bitte zuerst mindestens eine Variable definieren.</span>'; return; }
+  const entries = files.map((f) => {
+    const r = { id: `qf-${String(++seq).padStart(4, "0")}`, filename: f.name, values: null, error: null, running: true };
+    results.push(r); return [f, r];
+  });
   renderResults();
   for (const [file, entry] of entries) {  // nacheinander, um das LLM nicht zu überlasten
     const fd = new FormData(); fd.append("file", file);
@@ -79,13 +113,17 @@ function fmt(v, type) {
 }
 
 function renderResults() {
-  $("res-head").innerHTML = `<tr><th>Datei</th>${variables.map((v) => `<th>${esc(v.name)}</th>`).join("")}<th>Status</th></tr>`;
+  $("res-head").innerHTML = `<tr><th>ID</th><th>Datei</th>${variables.map((v) => `<th>${esc(v.name)}</th>`).join("")}<th>Status</th></tr>`;
   $("res-rows").innerHTML = results.map((r) => {
     const status = r.running ? '<span class="status-run">läuft …</span>'
       : r.error ? `<span class="status-err">${esc(r.error)}</span>` : '<span class="status-ok">OK</span>';
-    return `<tr><td>${esc(r.filename)}</td>${variables.map((v) => `<td>${r.values ? fmt(r.values[v.name], v.type) : ""}</td>`).join("")}<td>${status}</td></tr>`;
+    const sub = r.page_count ? `${r.page_count} ${r.page_count === 1 ? "Seite" : "Seiten"}` : "";
+    return `<tr><td class="id">${r.id}</td><td class="file"><strong>${esc(r.filename)}</strong><span class="sub">${sub}</span></td>${
+      variables.map((v) => `<td>${r.values ? fmt(r.values[v.name], v.type) : ""}</td>`).join("")}<td>${status}</td></tr>`;
   }).join("");
+  $("doc-count").textContent = results.length;
   $("empty").style.display = results.length ? "none" : "";
+  document.querySelector(".table-wrap").style.display = results.length ? "" : "none";
   $("export").disabled = !results.some((r) => !r.running);
 }
 
@@ -110,7 +148,7 @@ $("theme-toggle").onclick = () => {
   try { localStorage.setItem("theme", t); } catch {}
   applyTheme(t);
 };
-applyTheme(document.documentElement.dataset.theme || "dark");
+applyTheme(document.documentElement.dataset.theme || "light");
 
 // ---------- Start ----------
 (async () => {
