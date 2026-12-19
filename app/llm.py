@@ -6,6 +6,7 @@ from datetime import datetime
 import httpx
 
 import config
+import tracing
 
 TYPE_HINTS = {
     "text": "Zeichenkette",
@@ -92,10 +93,24 @@ async def extract_variables(text: str, variables: list[dict]) -> dict:
         payload["response_format"] = {"type": "json_object"}
     headers = {"Authorization": f"Bearer {config.LLM_API_KEY}"} if config.LLM_API_KEY else {}
 
-    async with httpx.AsyncClient(timeout=config.LLM_TIMEOUT, verify=config.LLM_VERIFY_SSL) as client:
-        resp = await client.post(f"{config.LLM_BASE_URL}/chat/completions", json=payload, headers=headers)
-        resp.raise_for_status()
-        content = resp.json()["choices"][0]["message"]["content"]
+    params = {"temperature": config.LLM_TEMPERATURE, "json_mode": config.LLM_JSON_MODE}
+    with tracing.observe(
+        "llm-extract-variables", as_type="generation", model=config.LLM_MODEL,
+        model_parameters=params, input=tracing.content(payload["messages"]),
+        metadata={"variables": [v["name"] for v in variables], "text_chars": len(text),
+                  "truncated": len(text) > config.LLM_MAX_CHARS},
+    ) as gen:
+        async with httpx.AsyncClient(timeout=config.LLM_TIMEOUT, verify=config.LLM_VERIFY_SSL) as client:
+            resp = await client.post(f"{config.LLM_BASE_URL}/chat/completions", json=payload, headers=headers)
+            resp.raise_for_status()
+            data = resp.json()
+        content = data["choices"][0]["message"]["content"]
+        usage = data.get("usage") or {}
+        gen.update(
+            output=tracing.content(content),
+            usage_details={k: v for k, v in {"input": usage.get("prompt_tokens"), "output": usage.get("completion_tokens"),
+                                             "total": usage.get("total_tokens")}.items() if isinstance(v, int)} or None,
+        )
 
     raw = parse_json(content)
     return {v["name"]: coerce(raw.get(v["name"]), v.get("type", "text")) for v in variables}

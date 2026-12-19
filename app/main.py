@@ -11,10 +11,16 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
 import config
+import tracing
 from excel import build_workbook
 from llm import extract_variables
 
 app = FastAPI(title="quackflow-F14", version="1.0.0")
+
+
+@app.on_event("shutdown")
+def _flush_traces():
+    tracing.flush()
 VARIABLES_FILE = Path(config.DATA_DIR) / "variables.json"
 
 DEFAULT_VARIABLES = [
@@ -48,7 +54,8 @@ def load_variables() -> list[dict]:
 
 @app.get("/api/health")
 async def health():
-    status = {"app": "ok", "llm_base_url": config.LLM_BASE_URL, "llm_model": config.LLM_MODEL}
+    status = {"app": "ok", "version": app.version, "llm_base_url": config.LLM_BASE_URL, "llm_model": config.LLM_MODEL,
+              "tracing": tracing.enabled()}
     async with httpx.AsyncClient(timeout=5) as client:
         try:
             r = await client.get(f"{config.EXTRACTOR_URL}/health")
@@ -83,6 +90,19 @@ def put_variables(variables: list[Variable]):
 
 @app.post("/api/process")
 async def process(file: UploadFile = File(...)):
+    """Ein PDF verarbeiten (mit Langfuse-Trace, falls aktiviert)."""
+    with tracing.observe("process-pdf", input={"filename": file.filename}) as span:
+        result = await _process(file)
+        span.update(
+            output=tracing.content(result["values"]) if result["values"] is not None else None,
+            level="ERROR" if result["error"] else "DEFAULT",
+            status_message=result["error"],
+            metadata={"page_count": result["page_count"]},
+        )
+    return result
+
+
+async def _process(file: UploadFile):
     """Ein PDF verarbeiten: an den Extractor senden, Text ans LLM geben, Variablen zurückgeben."""
     variables = load_variables()
     if not variables:
@@ -95,11 +115,16 @@ async def process(file: UploadFile = File(...)):
 
     # 1) PDF-Extraktion über den Microservice
     try:
-        async with httpx.AsyncClient(timeout=120) as client:
-            r = await client.post(
-                f"{config.EXTRACTOR_URL}/extract",
-                files={"file": (file.filename, data, "application/pdf")},
-            )
+        with tracing.observe("pdf-extract", input={"filename": file.filename, "bytes": len(data)}) as span:
+            async with httpx.AsyncClient(timeout=120) as client:
+                r = await client.post(
+                    f"{config.EXTRACTOR_URL}/extract",
+                    files={"file": (file.filename, data, "application/pdf")},
+                )
+            if r.status_code == 200:
+                span.update(output={"page_count": r.json()["page_count"], "char_count": r.json()["char_count"]})
+            else:
+                span.update(level="ERROR", status_message=r.text[:300])
         if r.status_code != 200:
             result["error"] = f"Extraktion fehlgeschlagen: {r.json().get('detail', r.text)}"
             return result

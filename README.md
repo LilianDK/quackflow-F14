@@ -55,6 +55,17 @@ pip install -r extractor/requirements.txt -r app/requirements.txt
 (cd app && DATA_DIR=../data LLM_BASE_URL=http://localhost:11434/v1 uvicorn main:app --port 8000 --reload)
 ```
 
+## Tracing mit Langfuse
+
+Jede Verarbeitung erzeugt in Langfuse einen Trace `process-pdf` mit zwei Schritten:
+
+- `pdf-extract`: Aufruf des Extractors (Seiten, Zeichenzahl, Fehler)
+- `llm-extract-variables`: der LLM-Aufruf als Generation, mit Modell, Prompt, Antwort, Token-Verbrauch und Dauer
+
+Aktivieren: in der `.env` `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` und `LANGFUSE_BASE_URL` setzen (selbst gehostetes
+Langfuse ab Version 3). Ohne Keys ist das Tracing aus und die App läuft unverändert. Mit `LANGFUSE_LOG_CONTENT=false`
+werden keine Dokumentinhalte übertragen, nur Metadaten. Ob das Tracing aktiv ist, zeigt die Statusbox in der Oberfläche.
+
 ## Lizenz
 
 MIT, siehe [LICENSE](LICENSE).

@@ -23,6 +23,11 @@ services:
       LLM_MAX_CHARS: ${LLM_MAX_CHARS:-60000}
       LLM_JSON_MODE: ${LLM_JSON_MODE:-true}
       LLM_VERIFY_SSL: ${LLM_VERIFY_SSL:-true}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-http://host.docker.internal:3000}
+      LANGFUSE_ENVIRONMENT: ${LANGFUSE_ENVIRONMENT:-default}
+      LANGFUSE_LOG_CONTENT: ${LANGFUSE_LOG_CONTENT:-true}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
