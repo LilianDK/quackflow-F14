@@ -1,37 +1,51 @@
 /* Farbschema: Tiefblau/Navy mit Cyan-Akzenten und weißer Schrift */
-:root {
-  --bg-deep:#020b24; --bg:#051a45; --card:rgba(10,42,92,.55); --card-solid:#0a2a5c;
+/* Dark Mode (Standard) */
+:root, :root[data-theme="dark"] {
+  --bg-deep:#020b24; --bg:#051a45; --card:rgba(10,42,92,.55);
+  --header:rgba(2,11,36,.75); --glow:rgba(56,182,255,.18);
   --text:#ffffff; --muted:#9cc3e8; --line:rgba(120,190,255,.22);
   --accent:#38b6ff; --accent-strong:#7fd4ff; --accent-soft:rgba(56,182,255,.15);
-  --input:#071f4d;
+  --on-accent:#020b24; --input:#071f4d; --placeholder:rgba(156,195,232,.55); --null:rgba(156,195,232,.45);
   color-scheme: dark;
+}
+/* Light Mode: gleiche Blautöne, hell invertiert */
+:root[data-theme="light"] {
+  --bg-deep:#d6e9fb; --bg:#f3f9ff; --card:rgba(255,255,255,.85);
+  --header:#0a2a5c; --glow:rgba(56,182,255,.20);
+  --text:#051a45; --muted:#3d6593; --line:rgba(10,42,92,.16);
+  --accent:#0a6fc2; --accent-strong:#0a2a5c; --accent-soft:rgba(56,182,255,.14);
+  --on-accent:#ffffff; --input:#ffffff; --placeholder:rgba(61,101,147,.5); --null:rgba(61,101,147,.45);
+  color-scheme: light;
 }
 * { box-sizing:border-box; }
 body {
   margin:0; min-height:100vh; color:var(--text);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(56,182,255,.18), transparent 60%),
+    radial-gradient(ellipse at 50% 0%, var(--glow), transparent 60%),
     linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 100%) fixed;
   background-color:var(--bg-deep);
 }
 header {
   display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;
-  padding:16px 24px; background:rgba(2,11,36,.75); border-bottom:1px solid var(--line);
+  padding:16px 24px; background:var(--header); color:#ffffff; border-bottom:1px solid var(--line);
 }
 header h1 { margin:0; font-size:1.3rem; font-weight:500; letter-spacing:.02em; }
-header h1 small { font-weight:300; font-size:.8rem; color:var(--muted); margin-left:8px; }
-.health { font-size:.85rem; color:var(--muted); }
+header h1 small { font-weight:300; font-size:.8rem; color:#9cc3e8; margin-left:8px; }
+.header-right { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+.health { font-size:.85rem; color:#9cc3e8; }
+#theme-toggle { background:transparent; color:#7fd4ff; border:1px solid rgba(127,212,255,.5); font-weight:500; padding:6px 12px; }
+#theme-toggle:hover { background:rgba(56,182,255,.15); }
 main { max-width:1200px; margin:0 auto; padding:24px 16px; display:grid; gap:20px; }
 .card {
   background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px;
-  box-shadow:0 0 24px rgba(56,182,255,.06) inset; backdrop-filter:blur(4px);
+  box-shadow:0 0 24px var(--accent-soft) inset; backdrop-filter:blur(4px);
 }
 .card h2 { margin:0 0 8px; font-size:1.1rem; font-weight:500; }
 .card-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
 .hint { color:var(--muted); font-size:.9rem; margin:4px 0 12px; }
 button {
-  background:var(--accent); color:var(--bg-deep); border:0; border-radius:6px;
+  background:var(--accent); color:var(--on-accent); border:0; border-radius:6px;
   padding:8px 14px; font-size:.9rem; font-weight:600; cursor:pointer;
 }
 button:hover:not(:disabled) { background:var(--accent-strong); }
@@ -48,7 +62,7 @@ th { color:var(--accent); font-weight:600; font-size:.8rem; text-transform:upper
   background:var(--input); color:var(--text);
 }
 .vars input:focus, .vars select:focus, .vars textarea:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); }
-.vars ::placeholder { color:rgba(156,195,232,.55); }
+.vars ::placeholder { color:var(--placeholder); }
 .vars textarea { resize:vertical; min-height:34px; }
 .vars td:nth-child(1) { width:22%; } .vars td:nth-child(3) { width:13%; } .vars td:nth-child(4) { width:40px; }
 .drop {
@@ -64,5 +78,5 @@ th { color:var(--accent); font-weight:600; font-size:.8rem; text-transform:upper
 .status-err { color:var(--text); font-style:italic; }
 .status-err::before { content:"⚠ "; color:var(--accent-strong); font-style:normal; }
 .status-run { color:var(--muted); }
-.null { color:rgba(156,195,232,.45); }
+.null { color:var(--null); }
 .msg { font-size:.85rem; margin-top:8px; min-height:1em; }

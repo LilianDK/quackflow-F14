@@ -4,12 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>quackflow-F14</title>
+  <script>
+    // Theme vor dem ersten Rendern setzen (verhindert Aufblitzen)
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("theme"); } catch (e) {}
+      if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
   <h1>quackflow-F14 <small>PDF-Extraktion mit LLM</small></h1>
-  <div id="health" class="health">Status wird geprüft …</div>
+  <div class="header-right">
+    <div id="health" class="health">Status wird geprüft …</div>
+    <button id="theme-toggle" type="button" aria-label="Farbmodus wechseln"></button>
+  </div>
 </header>
 <main>
   <section class="card">

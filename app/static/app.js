@@ -100,6 +100,18 @@ $("export").onclick = async () => {
   a.click(); URL.revokeObjectURL(a.href);
 };
 
+// ---------- Dark/Light Mode ----------
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  $("theme-toggle").textContent = t === "dark" ? "☀ Hell" : "☾ Dunkel";
+}
+$("theme-toggle").onclick = () => {
+  const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  try { localStorage.setItem("theme", t); } catch {}
+  applyTheme(t);
+};
+applyTheme(document.documentElement.dataset.theme || "dark");
+
 // ---------- Start ----------
 (async () => {
   variables = await (await fetch("api/variables")).json();
