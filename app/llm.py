@@ -29,7 +29,10 @@ def build_messages(text: str, variables: list[dict]) -> list[dict]:
     user = (
         "Extrahiere die folgenden Variablen aus dem Dokument:\n"
         + "\n".join(lines)
-        + f"\n\nDas JSON-Objekt muss genau diese Schlüssel enthalten: {keys}.\n\n"
+        + f"\n\nDas JSON-Objekt muss genau diese Schlüssel enthalten: {keys}.\n"
+        + 'Jeder Schlüssel enthält ein Objekt {"wert": ..., "fundstelle": "..."}. '
+        + '"fundstelle" ist der Text, aus dem du den Wert entnommen hast, wörtlich und zeichengenau aus dem Dokument kopiert '
+        + "(nur die betreffenden Wörter, höchstens eine Zeile). Wenn der Wert fehlt: {\"wert\": null, \"fundstelle\": null}.\n\n"
         + "DOKUMENT:\n\"\"\"\n"
         + text[: config.LLM_MAX_CHARS]
         + "\n\"\"\""
@@ -113,4 +116,14 @@ async def extract_variables(text: str, variables: list[dict]) -> dict:
         )
 
     raw = parse_json(content)
-    return {v["name"]: coerce(raw.get(v["name"]), v.get("type", "text")) for v in variables}
+    values, quotes = {}, {}
+    for v in variables:
+        item = raw.get(v["name"])
+        if isinstance(item, dict) and ({"wert", "value", "fundstelle", "quote"} & item.keys()):
+            value = item.get("wert", item.get("value"))
+            quote = item.get("fundstelle", item.get("quote"))
+        else:  # Modell hat das einfache Format geliefert
+            value, quote = item, None
+        values[v["name"]] = coerce(value, v.get("type", "text"))
+        quotes[v["name"]] = quote if isinstance(quote, str) and quote.strip() else None
+    return values, quotes

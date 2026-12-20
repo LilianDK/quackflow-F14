@@ -32,26 +32,25 @@ async function checkHealth() {
 // ---------- Variablen-Panel ----------
 function renderVars() {
   $("var-count").textContent = variables.length;
-  $("var-list").innerHTML = draft.map((v, i) => `
-    <div class="section-label"><span>▾ ${i + 1} · ${esc(v.name || "neue Variable")}</span>
-      <button class="ghost" data-del="${i}">Entfernen</button></div>
-    <div class="field-row">
-      <div class="field"><label>Name <span class="req">*</span></label>
-        <input data-i="${i}" data-k="name" value="${esc(v.name)}" placeholder="z. B. Rechnungsnummer"></div>
-      <div class="field"><label>Typ <span class="req">*</span></label>
-        <select data-i="${i}" data-k="type">${Object.entries(TYPES).map(([k, l]) =>
-          `<option value="${k}" ${v.type === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>
-    </div>
-    <div class="field"><label>Beschreibung (Anweisung ans LLM)</label>
-      <textarea data-i="${i}" data-k="description" placeholder="Was genau soll extrahiert werden?">${esc(v.description)}</textarea></div>
-  `).join("");
+  $("var-list").innerHTML = draft.length ? `
+    <div class="var-row var-head"><span>#</span><span>Name</span><span>Typ</span><span></span></div>
+    ${draft.map((v, i) => `
+    <div class="var-row">
+      <span class="mono var-num">${i + 1}</span>
+      <input data-i="${i}" data-k="name" value="${esc(v.name)}" placeholder="z. B. Rechnungsnummer" aria-label="Name der Variable ${i + 1}">
+      <select data-i="${i}" data-k="type" aria-label="Typ der Variable ${i + 1}">${Object.entries(TYPES).map(([k, l]) =>
+        `<option value="${k}" ${v.type === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+      <button class="icon" data-del="${i}" title="Entfernen" aria-label="Variable ${i + 1} entfernen">✕</button>
+    </div>`).join("")}` : '<p class="hint">Noch keine Variablen. Lege mit „+ Variable hinzufügen“ die erste an.</p>';
 }
 
+$("var-list").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && e.target.dataset.k === "name") { e.preventDefault(); $("add-var").click(); }
+});
 $("var-list").addEventListener("input", (e) => {
   const { i, k } = e.target.dataset;
   if (i === undefined) return;
   draft[i][k] = e.target.value;
-  if (k === "name") e.target.closest(".field-row").previousElementSibling.querySelector("span").textContent = `▾ ${+i + 1} · ${e.target.value || "neue Variable"}`;
 });
 $("var-list").addEventListener("click", (e) => {
   if (e.target.dataset.del !== undefined) { draft.splice(+e.target.dataset.del, 1); renderVars(); }
@@ -104,6 +103,14 @@ async function handleFiles(fileList) {
       const r = await fetch("api/process", { method: "POST", body: fd });
       const body = await r.json();
       Object.assign(entry, r.ok ? body : { error: body.detail || `HTTP ${r.status}` });
+      if (entry.pdf_base64) {  // PDF mit orangen Markierungen statt Original anzeigen
+        const bytes = Uint8Array.from(atob(entry.pdf_base64), (c) => c.charCodeAt(0));
+        const original = entry.url;
+        entry.url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+        delete entry.pdf_base64;
+        if (selectedId === entry.id) showPdf(entry);
+        setTimeout(() => URL.revokeObjectURL(original), 1000);
+      }
     } catch (err) { entry.error = String(err); }
     entry.running = false;
     renderResults();
@@ -125,7 +132,10 @@ function renderResults() {
       : r.error ? `<span class="status-err">${esc(r.error)}</span>` : '<span class="status-ok">OK</span>';
     const sub = r.page_count ? `${r.page_count} ${r.page_count === 1 ? "Seite" : "Seiten"}` : "";
     return `<tr class="clickable${r.id === selectedId ? " selected" : ""}" data-id="${r.id}"><td class="id">${r.id}</td><td class="file"><strong>${esc(r.filename)}</strong><span class="sub">${sub}</span></td>${
-      variables.map((v) => `<td>${r.values ? fmt(r.values[v.name], v.type) : ""}</td>`).join("")}<td>${status}</td></tr>`;
+      variables.map((v) => {
+        const hit = (r.found || []).includes(v.name);
+        return `<td${hit ? ' class="hit" title="Im PDF orange markiert"' : ""}>${r.values ? fmt(r.values[v.name], v.type) : ""}</td>`;
+      }).join("")}<td>${status}</td></tr>`;
   }).join("");
   $("doc-count").textContent = results.length;
   $("empty").style.display = results.length ? "none" : "";
@@ -146,9 +156,13 @@ function showPdf(r) {
   $("viewer-title").textContent = r ? r.filename : "–";
   $("viewer-id").textContent = r ? r.id : "";
   $("viewer-empty").hidden = !!r;
-  $("viewer-frame").hidden = !r;
-  if (r) $("viewer-frame").src = r.url + "#view=FitH&navpanes=0";
-  else $("viewer-frame").removeAttribute("src");
+  // iframe jedes Mal neu anlegen: der PDF-Viewer lädt einen geänderten src nicht immer zuverlässig neu
+  const old = $("viewer-frame");
+  const frame = old.cloneNode(false);
+  frame.removeAttribute("src");
+  frame.hidden = !r;
+  if (r) frame.src = r.url + "#view=FitH&navpanes=0";
+  old.replaceWith(frame);
   document.querySelectorAll("#res-rows tr").forEach((tr) => tr.classList.toggle("selected", tr.dataset.id === selectedId));
 }
 $("res-rows").addEventListener("click", (e) => {
@@ -157,7 +171,7 @@ $("res-rows").addEventListener("click", (e) => {
 });
 
 $("export").onclick = async () => {
-  const done = results.filter((r) => !r.running);
+  const done = results.filter((r) => !r.running).map(({ url, found, ...rest }) => rest);
   const r = await fetch("api/export", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ variables, results: done }) });
   const blob = await r.blob();
   const name = (r.headers.get("Content-Disposition") || "").match(/filename="(.+)"/)?.[1] || "extraktion.xlsx";

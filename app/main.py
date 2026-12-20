@@ -1,4 +1,5 @@
 """Haupt-API: Web-Oberfläche, Variablenverwaltung, Orchestrierung (Extractor -> LLM) und Excel-Export."""
+import base64
 import json
 from datetime import datetime
 from pathlib import Path
@@ -150,13 +151,38 @@ async def _process(file: UploadFile):
 
     # 2) Variablen per LLM extrahieren
     try:
-        result["values"] = await extract_variables(extracted["text"], variables)
+        result["values"], quotes = await extract_variables(extracted["text"], variables)
     except httpx.HTTPStatusError as exc:
         result["error"] = f"LLM-Fehler {exc.response.status_code}: {exc.response.text[:300]}"
+        return result
     except httpx.HTTPError as exc:
         result["error"] = f"LLM nicht erreichbar: {exc}"
+        return result
     except (ValueError, KeyError) as exc:
         result["error"] = f"LLM-Antwort war kein gültiges JSON: {exc}"
+        return result
+
+    # 3) Fundstellen im PDF orange markieren
+    items = [{"name": v["name"], "quote": quotes.get(v["name"]), "value": result["values"].get(v["name"])}
+             for v in variables if result["values"].get(v["name"]) is not None]
+    result["found"] = []
+    if items:
+        try:
+            with tracing.observe("pdf-highlight", input={"variables": [i["name"] for i in items]}) as span:
+                async with httpx.AsyncClient(timeout=120) as client:
+                    r = await client.post(
+                        f"{config.EXTRACTOR_URL}/highlight",
+                        files={"file": (file.filename, data, "application/pdf")},
+                        data={"items": json.dumps(items, ensure_ascii=False, default=str)},
+                    )
+                if r.status_code == 200:
+                    result["found"] = json.loads(r.headers.get("X-Found", "[]"))
+                    result["pdf_base64"] = base64.b64encode(r.content).decode()
+                    span.update(output={"found": result["found"]})
+                else:
+                    span.update(level="WARNING", status_message=r.text[:300])
+        except httpx.HTTPError:
+            pass  # Markierung ist optional, Ergebnis bleibt gültig
     return result
 
 

@@ -27,13 +27,15 @@ Dann http://localhost:8765 öffnen. Oben rechts zeigt die Seite, ob Extractor un
 1. **Variablen definieren**: Name, Beschreibung (Anweisung ans LLM) und Typ (Text, Zahl, Datum, Ja/Nein).
    Die Definition wird in `data/variables.json` gespeichert.
 2. **PDFs hochladen**: per Drag & Drop, auch mehrere. Sie werden nacheinander verarbeitet.
-3. **Excel exportieren**: Blatt „Ergebnisse“ (eine Zeile pro PDF) und Blatt „Variablen“ (die verwendete Definition).
+3. **Prüfen**: Rechts wird das PDF angezeigt. Die erkannten Werte sind darin orange markiert, in der Tabelle haben diese Zellen einen orangen Rand.
+4. **Excel exportieren**: Blatt „Ergebnisse“ (eine Zeile pro PDF) und Blatt „Variablen“ (die verwendete Definition).
 
 ## API
 
 | Dienst    | Endpunkt               | Zweck                                  |
 |-----------|------------------------|----------------------------------------|
 | extractor | `POST /extract`        | PDF (multipart `file`) → Text je Seite |
+| extractor | `POST /highlight`      | PDF + Fundstellen → PDF mit orangen Markierungen |
 | app       | `GET/PUT /api/variables` | Variablendefinition lesen/speichern  |
 | app       | `POST /api/process`    | PDF → Extractor → LLM → Werte          |
 | app       | `POST /api/export`     | Ergebnisse → `.xlsx`                   |

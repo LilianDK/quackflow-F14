@@ -51,6 +51,11 @@ main.layout { display:grid; grid-template-columns:minmax(0, 1fr) minmax(380px, 4
 .viewer-empty { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:24px; text-align:center; color:var(--muted); font-size:.85rem; }
 .viewer-empty strong { color:var(--text); font-size:.95rem; }
 tbody tr.clickable { cursor:pointer; }
+/* Orange = im PDF markierte Fundstelle */
+:root { --hit:#ff8c00; }
+td.hit { box-shadow:inset 3px 0 0 var(--hit); }
+.legend { display:inline-flex; align-items:center; gap:6px; font-size:.75rem; color:var(--muted); white-space:nowrap; }
+.legend i { width:12px; height:12px; border-radius:2px; background:rgba(255,140,0,.45); border:1px solid var(--hit); }
 tbody tr.selected { background:var(--input); box-shadow:inset 3px 0 0 var(--primary); }
 h1 { margin:0 0 8px; font-size:1.75rem; font-weight:700; }
 .lead { margin:0 0 20px; color:var(--muted); font-size:.9rem; }
@@ -108,7 +113,12 @@ td.file .sub { color:var(--link); font-size:.78rem; }
 
 /* Variablen: aufklappbarer Bereich links */
 .vars-box { background:var(--surface); border:1px solid var(--line); border-left:3px solid var(--primary); border-radius:4px; padding:16px 18px; margin-bottom:16px; }
-.vars-box .section-label:first-of-type { margin-top:8px; }
+.var-row { display:grid; grid-template-columns:28px minmax(0,1fr) 160px 36px; gap:8px; align-items:center; padding:4px 0; }
+.var-head { font-family: ui-monospace, Menlo, Consolas, monospace; font-size:.7rem; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); border-bottom:1px solid var(--line); padding-bottom:6px; margin-bottom:4px; }
+.var-num { color:var(--muted); font-size:.8rem; text-align:right; padding-right:4px; }
+.var-row input, .var-row select { font:inherit; font-size:.9rem; color:var(--text); background:var(--input); border:1px solid transparent; border-radius:4px; padding:7px 10px; width:100%; }
+.var-row input:focus, .var-row select:focus { outline:none; background:var(--input-focus); border-color:var(--primary); box-shadow:0 0 0 2px rgba(31,95,191,.2); }
+.var-row input::placeholder { color:var(--muted); opacity:.7; }
 .vars-foot { display:flex; justify-content:flex-end; gap:10px; margin-top:16px; padding-top:12px; border-top:1px solid var(--line); }
 .caret { display:inline-block; margin-left:2px; transition:transform .15s; }
 #vars-btn[aria-expanded="true"] { border-color:var(--primary); color:var(--primary); }

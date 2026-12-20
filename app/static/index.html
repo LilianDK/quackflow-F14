@@ -13,7 +13,7 @@
       document.documentElement.dataset.theme = t;
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=1.3.0">
+  <link rel="stylesheet" href="style.css?v=1.5.0">
 </head>
 <body>
 <header class="topbar">
@@ -27,8 +27,8 @@
 <main class="layout">
 <div class="page-head">
   <h1>PDF-Extraktion</h1>
-  <p class="lead">quackflow-F14 liest PDF-Dokumente aus. Der Text wird extrahiert und an das interne LLM übergeben, das die
-    definierten Variablen herausliest. Die Ergebnisse lassen sich prüfen und als Excel exportieren. Es werden keine Daten an eine Public Cloud übertragen.</p>
+  <p class="lead">quackflow-F14 liest PDF-Dokumente aus. Der Text wird extrahiert und an die interne KI-Infrastruktur übergeben, die die
+    definierten Variablen herausliest. Die Ergebnisse lassen sich prüfen und als Excel exportieren. Es werden keine Daten an eine Public Cloud wie Copilot übertragen.</p>
 </div>
 <section class="work">
 
@@ -43,8 +43,7 @@
   </div>
 
   <div id="vars-box" class="vars-box" hidden>
-    <div class="notice">Diese Felder sucht das LLM in jedem PDF. Eine präzise Beschreibung verbessert die Trefferqualität.</div>
-    <p class="hint">Mit <span class="req">*</span> markierte Felder sind Pflicht.</p>
+    <p class="hint">Diese Variablen sucht die KI in jedem PDF. Ein sprechender Name verbessert die Trefferqualität. Enter legt eine neue Zeile an.</p>
     <div id="var-list"></div>
     <button id="add-var" class="secondary">+ Variable hinzufügen</button>
     <div id="var-msg" class="msg"></div>
@@ -57,7 +56,7 @@
   <label id="drop" class="drop">
     <input id="file-input" type="file" accept="application/pdf,.pdf" multiple hidden>
     <strong>PDF hochladen</strong>
-    <span>Dateien hierher ziehen oder klicken. Das interne LLM liest jedes Dokument und füllt die Variablen. Bitte danach prüfen.</span>
+    <span>Dateien hierher ziehen oder klicken. Die interne KI-Infrastruktur liest jedes Dokument und füllt die Variablen. Bitte danach prüfen.</span>
   </label>
 
   <div class="count"><strong id="doc-count">0</strong> Dokumente</div>
@@ -75,6 +74,7 @@
   <div class="viewer-head">
     <span class="section-label-inline">Dokument</span>
     <span id="viewer-title" class="viewer-title">–</span>
+    <span class="legend"><i></i>erkannte Werte</span>
     <span id="viewer-id" class="mono viewer-id"></span>
   </div>
   <div id="viewer-empty" class="viewer-empty">
@@ -86,6 +86,6 @@
 </main>
 
 
-<script src="app.js?v=1.3.0"></script>
+<script src="app.js?v=1.5.0"></script>
 </body>
 </html>
