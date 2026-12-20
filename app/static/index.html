@@ -13,7 +13,7 @@
       document.documentElement.dataset.theme = t;
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=1.7.0">
+  <link rel="stylesheet" href="style.css?v=1.9.0">
 </head>
 <body>
 <header class="topbar">
@@ -25,7 +25,7 @@
 </header>
 
 <main class="layout">
-<div class="page-head">
+<div class="page-head glass">
   <h1>PDF-Extraktion</h1>
   <p class="lead">quackflow-F14 liest PDF-Dokumente aus. Der Text wird extrahiert und an die interne KI-Infrastruktur übergeben, die die
     definierten Variablen herausliest. Die Ergebnisse lassen sich prüfen und als Excel exportieren. Es werden keine Daten an eine Public Cloud wie Copilot übertragen.</p>
@@ -34,7 +34,7 @@
 
   <div id="health" class="notice">Status wird geprüft …</div>
 
-  <div class="acc">
+  <div class="acc glass">
     <section class="acc-item" data-acc="vars">
       <button class="acc-head" type="button" aria-expanded="false" aria-controls="vars-box">
         <span class="acc-caret">▸</span> Variablen verwalten <span id="var-count" class="badge">0</span>
@@ -91,6 +91,7 @@
     </section>
   </div>
 
+  <div class="results glass">
   <div class="results-head">
     <div class="count"><strong id="doc-count">0</strong> Dokumente</div>
     <span class="spacer"></span>
@@ -104,6 +105,7 @@
     </table>
   </div>
   <p id="empty" class="hint">Noch keine Dokumente verarbeitet.</p>
+  </div>
 </section>
 
 <!-- PDF-Ansicht rechts -->
@@ -123,6 +125,6 @@
 </main>
 
 
-<script src="app.js?v=1.7.0"></script>
+<script src="app.js?v=1.9.0"></script>
 </body>
 </html>

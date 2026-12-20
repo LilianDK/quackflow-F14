@@ -198,7 +198,12 @@ async def _process(file: UploadFile, method: str = "auto"):
             result["values"], quotes = await extract_variables(extracted["text"], variables, load_system_prompt())
             result["method"] = "ki"
         except httpx.HTTPStatusError as exc:
-            ki_error = f"KI-Fehler {exc.response.status_code}: {exc.response.text[:300]}"
+            try:  # OpenAI-/Ollama-Fehlerformat lesbar machen
+                detail = exc.response.json().get("error", {})
+                detail = detail.get("message") if isinstance(detail, dict) else detail
+            except ValueError:
+                detail = None
+            ki_error = f"KI-Fehler {exc.response.status_code}: {detail or exc.response.text[:300]}"
         except httpx.HTTPError as exc:
             ki_error = f"KI nicht erreichbar: {exc}"
         except (ValueError, KeyError) as exc:

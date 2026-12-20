@@ -87,7 +87,7 @@ async function savePrompt(text) {
   const r = await fetch("api/system-prompt", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: text }) });
   const body = await r.json();
   if (!r.ok) { $("prompt-msg").innerHTML = `<span class="status-err">${esc(body.detail?.[0]?.msg || body.detail)}</span>`; return; }
-  systemPrompt = body; $("prompt-text").value = body.prompt; renderPromptState();
+  systemPrompt = body; $("prompt-text").value = body.prompt; renderPromptState(); reprocessAll();
   $("prompt-msg").innerHTML = '<span class="status-ok">Gespeichert.</span>';
 }
 $("prompt-save").onclick = () => savePrompt($("prompt-text").value);
@@ -99,7 +99,7 @@ $("save-vars").onclick = async () => {
   const r = await fetch("api/variables", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(clean) });
   const body = await r.json();
   if (!r.ok) { $("var-msg").innerHTML = `<span class="status-err">${esc(body.detail?.[0]?.msg || body.detail)}</span>`; return; }
-  variables = body; renderVars(); renderResults(); closePanel();
+  variables = body; renderVars(); renderResults(); closePanel(); reprocessAll();
 };
 
 // ---------- Upload & Verarbeitung ----------
@@ -114,30 +114,47 @@ async function handleFiles(fileList) {
   if (!files.length) return;
   if (!variables.length) { openPanel(); $("var-msg").innerHTML = '<span class="status-err">Bitte zuerst mindestens eine Variable definieren.</span>'; return; }
   const entries = files.map((f) => {
-    const r = { id: `qf-${String(++seq).padStart(4, "0")}`, filename: f.name, values: null, error: null, running: true,
+    const r = { id: `qf-${String(++seq).padStart(4, "0")}`, filename: f.name, file: f, values: null, error: null, running: true,
       url: URL.createObjectURL(f) };
-    results.push(r); return [f, r];
+    results.push(r); return r;
   });
-  showPdf(entries[0][1]);
+  showPdf(entries[0]);
   renderResults();
-  for (const [file, entry] of entries) {  // nacheinander, um das LLM nicht zu überlasten
-    const fd = new FormData(); fd.append("file", file); fd.append("method", $("method").value);
-    try {
-      const r = await fetch("api/process", { method: "POST", body: fd });
-      const body = await r.json();
-      Object.assign(entry, r.ok ? body : { error: body.detail || `HTTP ${r.status}` });
-      if (entry.pdf_base64) {  // PDF mit orangen Markierungen statt Original anzeigen
-        const bytes = Uint8Array.from(atob(entry.pdf_base64), (c) => c.charCodeAt(0));
-        const original = entry.url;
-        entry.url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+  await processEntries(entries);
+}
+
+let queue = Promise.resolve();
+function processEntries(entries) {
+  // Aufträge nacheinander abarbeiten, um die KI nicht zu überlasten
+  queue = queue.then(async () => {
+    for (const entry of entries) {
+      if (!results.includes(entry)) continue;  // inzwischen geleert
+      entry.running = true; renderResults();
+      const fd = new FormData(); fd.append("file", entry.file); fd.append("method", $("method").value);
+      try {
+        const r = await fetch("api/process", { method: "POST", body: fd });
+        const body = await r.json();
+        Object.assign(entry, { values: null, error: null, note: null, found: [], method: null },
+          r.ok ? body : { error: body.detail || `HTTP ${r.status}` });
+        // PDF mit orangen Markierungen anzeigen, sonst das Original
+        const bytes = entry.pdf_base64 ? Uint8Array.from(atob(entry.pdf_base64), (c) => c.charCodeAt(0)) : null;
         delete entry.pdf_base64;
+        const previous = entry.url;
+        entry.url = URL.createObjectURL(bytes ? new Blob([bytes], { type: "application/pdf" }) : entry.file);
         if (selectedId === entry.id) showPdf(entry);
-        setTimeout(() => URL.revokeObjectURL(original), 1000);
-      }
-    } catch (err) { entry.error = String(err); }
-    entry.running = false;
-    renderResults();
-  }
+        setTimeout(() => URL.revokeObjectURL(previous), 1000);
+      } catch (err) { entry.error = String(err); }
+      entry.running = false;
+      renderResults();
+    }
+  });
+  return queue;
+}
+
+// Nach Änderung von Variablen oder System-Prompt alle vorhandenen Dokumente neu auswerten
+function reprocessAll() {
+  const todo = results.filter((r) => !r.running && r.file);
+  if (todo.length) { todo.forEach((r) => (r.running = true)); renderResults(); processEntries(todo); }
 }
 
 // ---------- Ergebnisse ----------
@@ -196,7 +213,7 @@ $("res-rows").addEventListener("click", (e) => {
 });
 
 $("export").onclick = async () => {
-  const done = results.filter((r) => !r.running).map(({ url, found, ...rest }) => rest);
+  const done = results.filter((r) => !r.running).map(({ url, found, file, ...rest }) => rest);
   const r = await fetch("api/export", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ variables, results: done }) });
   const blob = await r.blob();
   const name = (r.headers.get("Content-Disposition") || "").match(/filename="(.+)"/)?.[1] || "extraktion.xlsx";
