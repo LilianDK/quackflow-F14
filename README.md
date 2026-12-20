@@ -16,7 +16,7 @@ Browser ──► app (FastAPI, :8765) ──► extractor (FastAPI, :8001)   PD
 ## Start
 
 ```bash
-cp .env.example .env        # LLM_BASE_URL und LLM_MODEL anpassen
+cp .env.example .env        # optional: LLM_BASE_URL und LLM_MODEL vorbelegen
 docker compose up -d --build
 ```
 
@@ -40,6 +40,8 @@ Dann http://localhost:8765 öffnen. Oben rechts zeigt die Seite, ob Extractor un
 | app       | `POST /api/process`    | PDF → Extractor → LLM → Werte          |
 | app       | `POST /api/export`     | Ergebnisse → `.xlsx`                   |
 | app       | `GET /api/health`      | Erreichbarkeit von Extractor und LLM   |
+| app       | `GET/PUT/DELETE /api/llm-settings`, `POST /api/llm-settings/test` | KI-Verbindung lesen, speichern, zurücksetzen, testen |
+| app       | `POST /api/unzip`      | ZIP → enthaltene PDFs                  |
 
 Swagger-Doku: http://localhost:8765/docs
 
@@ -79,6 +81,53 @@ Jede Verarbeitung erzeugt in Langfuse einen Trace `process-pdf` mit zwei Schritt
 Aktivieren: in der `.env` `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` und `LANGFUSE_BASE_URL` setzen (selbst gehostetes
 Langfuse ab Version 3). Ohne Keys ist das Tracing aus und die App läuft unverändert. Mit `LANGFUSE_LOG_CONTENT=false`
 werden keine Dokumentinhalte übertragen, nur Metadaten. Ob das Tracing aktiv ist, zeigt die Statusbox in der Oberfläche.
+
+## Lokales LLM anschließen
+
+Die App spricht mit jedem Server, der die OpenAI-kompatible Schnittstelle (`/v1/chat/completions`, `/v1/models`) anbietet,
+z. B. Ollama, LM Studio, vLLM oder llama.cpp. Eingestellt wird das in der Oberfläche unter **KI-Verbindung**:
+Vorlage wählen oder Adresse eintragen, Modell eintragen, **Verbindung testen** (zeigt die verfügbaren Modelle), **Speichern**.
+Die Einstellung liegt in `data/llm.json` und hat Vorrang vor der `.env`. „Werte aus .env verwenden“ setzt sie zurück.
+
+| Wo läuft das Modell? | Adresse |
+| --- | --- |
+| Ollama auf demselben Rechner | `http://host.docker.internal:11434/v1` |
+| LM Studio auf demselben Rechner | `http://host.docker.internal:1234/v1` |
+| Ollama als Container in diesem Projekt | `http://ollama:11434/v1` (siehe unten) |
+| Server im internen Netz | z. B. `https://llm.intern.example/v1` |
+
+Ollama als Container mitstarten:
+
+```bash
+docker compose --profile ollama up -d
+docker compose exec ollama ollama pull gemma4
+```
+
+Hinweis: Ein API-Schlüssel wird im Klartext in `data/llm.json` gespeichert. Der Ordner `data/` ist von Git ausgenommen.
+
+## Docker Hub
+
+Fertige Images: `<benutzer>/quackflow-f14-app` und `<benutzer>/quackflow-f14-extractor`.
+
+**Automatisch über GitHub Actions** (`.github/workflows/docker-hub.yml`): Einmalig im GitHub-Repository unter
+*Settings > Secrets and variables > Actions* die Secrets `DOCKERHUB_USERNAME` und `DOCKERHUB_TOKEN`
+(Docker Hub > Account Settings > Personal access tokens, Recht „Read & Write“) anlegen.
+Danach wird bei jedem Push auf `main` das Tag `latest` hochgeladen, bei einem Git-Tag wie `v1.1.0` zusätzlich `1.1.0`.
+Bei Pull Requests werden die Images nur gebaut.
+
+**Von Hand:**
+
+```bash
+docker login
+DOCKERHUB_USER=<benutzer> docker compose build
+DOCKERHUB_USER=<benutzer> docker compose push app extractor
+```
+
+**Starten mit den fertigen Images** (ohne selbst zu bauen):
+
+```bash
+DOCKERHUB_USER=<benutzer> docker compose -f docker-compose.yml -f docker-compose.hub.yml up -d
+```
 
 ## Aussehen anpassen
 

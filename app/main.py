@@ -25,7 +25,7 @@ import storage
 import tracing
 from archive import pdfs_from_zip
 from excel import build_workbook
-from models import ExportRequest, Method, SystemPrompt, Variable
+from models import ExportRequest, LLMSettingsIn, Method, SystemPrompt, Variable
 from pipeline import process_pdf
 
 app = FastAPI(title="quackflow-F14", version="1.0.0")
@@ -47,8 +47,8 @@ async def read_upload(file: UploadFile) -> bytes:
 # ---------- Status ----------
 @app.get("/api/health")
 async def health():
-    return {"app": "ok", "version": app.version, "llm_base_url": config.LLM_BASE_URL, "llm_model": config.LLM_MODEL,
-            "tracing": tracing.enabled(), "extractor": await extractor_client.check(), **await llm.check()}
+    return {"app": "ok", "version": app.version, "tracing": tracing.enabled(),
+            "extractor": await extractor_client.check(), **await llm.check(storage.load_llm_settings())}
 
 
 # ---------- Einstellungen ----------
@@ -78,6 +78,40 @@ def get_system_prompt():
 def put_system_prompt(body: SystemPrompt):
     """Leerer Text setzt auf den Standard zurück."""
     return _prompt_response(storage.save_system_prompt(body.prompt))
+
+
+def _llm_response(s: storage.LLMSettings) -> dict:
+    """Schlüssel nie zurückgeben, nur ob einer gesetzt ist."""
+    return {"base_url": s.base_url, "model": s.model, "has_api_key": bool(s.api_key),
+            "json_mode": s.json_mode, "verify_ssl": s.verify_ssl}
+
+
+def _merge_llm(body: LLMSettingsIn) -> storage.LLMSettings:
+    current = storage.load_llm_settings()
+    return storage.LLMSettings(body.base_url, body.model, current.api_key if body.api_key is None else body.api_key.strip(),
+                               body.json_mode, body.verify_ssl)
+
+
+@app.get("/api/llm-settings")
+def get_llm_settings():
+    return _llm_response(storage.load_llm_settings())
+
+
+@app.put("/api/llm-settings")
+def put_llm_settings(body: LLMSettingsIn):
+    return _llm_response(storage.save_llm_settings(_merge_llm(body)))
+
+
+@app.delete("/api/llm-settings")
+def reset_llm_settings():
+    """Zurück zu den Werten aus der .env."""
+    return _llm_response(storage.reset_llm_settings())
+
+
+@app.post("/api/llm-settings/test")
+async def test_llm_settings(body: LLMSettingsIn):
+    """Verbindung mit den eingegebenen Werten prüfen, ohne sie zu speichern."""
+    return await llm.check(_merge_llm(body))
 
 
 # ---------- Verarbeitung ----------

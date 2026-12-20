@@ -48,24 +48,25 @@ def parse_json(content: str) -> dict:
         raise
 
 
-async def extract_variables(text: str, variables: list[dict], system_prompt: str | None = None):
+async def extract_variables(text: str, variables: list[dict], system_prompt: str | None, s) -> tuple[dict, dict]:
+    """s: Verbindungseinstellungen (storage.LLMSettings)."""
     payload = {
-        "model": config.LLM_MODEL,
+        "model": s.model,
         "messages": build_messages(text, variables, system_prompt),
         "temperature": config.LLM_TEMPERATURE,
     }
-    if config.LLM_JSON_MODE:
+    if s.json_mode:
         payload["response_format"] = {"type": "json_object"}
 
-    params = {"temperature": config.LLM_TEMPERATURE, "json_mode": config.LLM_JSON_MODE}
+    params = {"temperature": config.LLM_TEMPERATURE, "json_mode": s.json_mode}
     with tracing.observe(
-        "llm-extract-variables", as_type="generation", model=config.LLM_MODEL,
+        "llm-extract-variables", as_type="generation", model=s.model,
         model_parameters=params, input=tracing.content(payload["messages"]),
         metadata={"variables": [v["name"] for v in variables], "text_chars": len(text),
                   "truncated": len(text) > config.LLM_MAX_CHARS},
     ) as gen:
-        async with httpx.AsyncClient(timeout=config.LLM_TIMEOUT, verify=config.LLM_VERIFY_SSL) as client:
-            resp = await client.post(f"{config.LLM_BASE_URL}/chat/completions", json=payload, headers=_headers())
+        async with httpx.AsyncClient(timeout=config.LLM_TIMEOUT, verify=s.verify_ssl) as client:
+            resp = await client.post(f"{s.base_url}/chat/completions", json=payload, headers=_headers(s))
             resp.raise_for_status()
             data = resp.json()
         content = data["choices"][0]["message"]["content"]
@@ -90,22 +91,26 @@ async def extract_variables(text: str, variables: list[dict], system_prompt: str
     return values, quotes
 
 
-def _headers() -> dict:
-    return {"Authorization": f"Bearer {config.LLM_API_KEY}"} if config.LLM_API_KEY else {}
+def _headers(s) -> dict:
+    return {"Authorization": f"Bearer {s.api_key}"} if s.api_key else {}
 
 
-async def check() -> dict:
-    """Prüft, ob der KI-Server erreichbar ist und das eingestellte Modell kennt."""
-    async with httpx.AsyncClient(timeout=5, verify=config.LLM_VERIFY_SSL) as client:
-        try:
-            r = await client.get(f"{config.LLM_BASE_URL}/models", headers=_headers())
-        except httpx.HTTPError as exc:
-            return {"llm": f"nicht erreichbar ({exc.__class__.__name__})"}
+async def check(s) -> dict:
+    """Prüft, ob der KI-Server erreichbar ist und das eingestellte Modell kennt. s: storage.LLMSettings."""
+    result = {"llm_base_url": s.base_url, "llm_model": s.model}
+    try:
+        async with httpx.AsyncClient(timeout=5, verify=s.verify_ssl) as client:
+            r = await client.get(f"{s.base_url}/models", headers=_headers(s))
+    except httpx.HTTPError as exc:
+        return {**result, "llm": f"nicht erreichbar ({exc.__class__.__name__})"}
     if r.status_code != 200:
-        return {"llm": f"Fehler {r.status_code}"}
-    models = [m.get("id") for m in r.json().get("data", []) if m.get("id")]
-    wanted = {config.LLM_MODEL, f"{config.LLM_MODEL}:latest"}  # Ollama: "gemma4" entspricht "gemma4:latest"
-    return {"llm": "ok" if not models or wanted & set(models) else "model_missing", "llm_models": models}
+        return {**result, "llm": f"Fehler {r.status_code}"}
+    try:
+        models = [m.get("id") for m in r.json().get("data", []) if m.get("id")]
+    except (ValueError, AttributeError):
+        return {**result, "llm": "Antwort ist keine OpenAI-kompatible Modellliste"}
+    wanted = {s.model, f"{s.model}:latest"}  # Ollama: "gemma4" entspricht "gemma4:latest"
+    return {**result, "llm": "ok" if not models or wanted & set(models) else "model_missing", "llm_models": models}
 
 
 def error_text(exc: Exception) -> str:

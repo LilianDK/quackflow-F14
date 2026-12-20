@@ -35,7 +35,8 @@ async def process_pdf(filename: str, data: bytes, method: str, variables: list[d
     ki_error = None
     if method in ("ki", "auto"):
         try:
-            result["values"], quotes = await llm.extract_variables(text, variables, storage.load_system_prompt())
+            result["values"], quotes = await llm.extract_variables(
+                text, variables, storage.load_system_prompt(), storage.load_llm_settings())
             result["method"] = "ki"
         except (httpx.HTTPError, ValueError, KeyError) as exc:  # Netzwerk-, HTTP- oder JSON-Fehler der KI
             ki_error = llm.error_text(exc)

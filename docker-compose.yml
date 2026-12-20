@@ -3,11 +3,13 @@ name: quackflow-f14  # Docker verlangt Kleinbuchstaben
 services:
   extractor:
     build: ./extractor
+    image: ${DOCKERHUB_USER:-quackflow}/quackflow-f14-extractor:${TAG:-latest}
     restart: unless-stopped
     # nur intern erreichbar; zum Debuggen ggf. "8001:8001" freigeben
 
   app:
     build: ./app
+    image: ${DOCKERHUB_USER:-quackflow}/quackflow-f14-app:${TAG:-latest}
     restart: unless-stopped
     depends_on: [extractor]
     ports:
@@ -32,3 +34,25 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./data:/data
+
+  # Optional: lokales Sprachmodell direkt mitstarten
+  #   docker compose --profile ollama up -d
+  #   docker compose exec ollama ollama pull gemma4
+  # Danach in der Oberfläche unter „KI-Verbindung“ die Vorlage „Ollama im Docker-Container“ wählen.
+  ollama:
+    image: ollama/ollama:0.40.24
+    profiles: [ollama]
+    restart: unless-stopped
+    volumes:
+      - ollama:/root/.ollama
+    # Mit NVIDIA-Grafikkarte die folgenden Zeilen einkommentieren:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+volumes:
+  ollama:
