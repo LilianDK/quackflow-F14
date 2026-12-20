@@ -4,55 +4,183 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>quackflow-F14</title>
-  <link rel="stylesheet" href="style.css">
+  <script>
+    // Theme vor dem ersten Rendern setzen (verhindert Aufblitzen)
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("theme"); } catch (e) {}
+      if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+  <!-- Aussehen anpassen: css/theme.css (Schrift, Abstände, Ecken, Farben) -->
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
 </head>
 <body>
-<header>
-  <h1>quackflow-F14 <small>PDF-Extraktion mit LLM</small></h1>
-  <div id="health" class="health">Status wird geprüft …</div>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-name">quackflow-F14</span>
+    <span id="version" class="version">v1.0.0</span>
+  </div>
+  <button id="theme-toggle" class="ghost" type="button" aria-label="Farbmodus wechseln"></button>
 </header>
-<main>
-  <section class="card">
-    <div class="card-head">
-      <h2>1. Variablen definieren</h2>
-      <div>
-        <button id="add-var" class="secondary">+ Variable</button>
-        <button id="save-vars">Speichern</button>
-      </div>
-    </div>
-    <p class="hint">Diese Felder sucht das LLM in jedem PDF. Eine gute Beschreibung verbessert die Trefferqualität.</p>
-    <table class="vars">
-      <thead><tr><th>Name</th><th>Beschreibung (Anweisung ans LLM)</th><th>Typ</th><th></th></tr></thead>
-      <tbody id="var-rows"></tbody>
-    </table>
-    <div id="var-msg" class="msg"></div>
-  </section>
 
-  <section class="card">
-    <h2>2. PDFs hochladen</h2>
-    <label id="drop" class="drop">
-      <input id="file-input" type="file" accept="application/pdf,.pdf" multiple hidden>
-      <span>PDFs hierher ziehen oder <u>auswählen</u></span>
+<main class="layout">
+<div class="page-head">
+  <h1>PDF-Extraktion</h1>
+  <p class="lead">quackflow-F14 dient dazu, Werte aus PDF-Dokumenten automatisch auszulesen. Hier können Sie Variablen festlegen, PDFs oder
+    ZIP-Archive hochladen, die erkannten Werte im Dokument prüfen und als Excel exportieren. Die Extraktion erfolgt entweder über die interne
+    KI-Infrastruktur oder ohne KI über einfache Suchmuster (reguläre Ausdrücke). Beide Wege können Werte übersehen oder falsch zuordnen,
+    deshalb sollten die Ergebnisse immer geprüft werden. quackflow-F14 ist ein Prototyp. Funktionen und gespeicherte Daten können sich noch
+    ändern, deshalb ist ein langfristig stabiler Betrieb nicht garantiert. Die Anwendung läuft auf unserer internen Infrastruktur und unterliegt
+    damit denselben Informationssicherheitsfreigaben wie unsere übrigen internen Anwendungen. Eine Anbindung an eine Public Cloud, wie
+    beispielsweise an Copilot, besteht nicht.</p>
+</div>
+<section class="work">
+
+  <div id="health" class="notice">Status wird geprüft …</div>
+
+  <div class="panel compact">
+    <label class="method"><span class="label">Methode</span>
+      <select id="method" class="select" aria-label="Extraktionsmethode">
+        <option value="auto">Automatisch</option>
+        <option value="ki">KI</option>
+        <option value="regex">Keine KI</option>
+      </select>
     </label>
-  </section>
+  </div>
 
-  <section class="card">
-    <div class="card-head">
-      <h2>3. Ergebnisse</h2>
-      <div>
-        <button id="clear" class="secondary">Leeren</button>
-        <button id="export" disabled>Excel exportieren</button>
+  <div class="acc panel">
+    <section class="acc-item" data-acc="llm">
+      <button class="acc-head" type="button" aria-expanded="false" aria-controls="llm-box">
+        <span class="acc-caret">▸</span> KI-Verbindung <span id="llm-state" class="acc-meta label">–</span>
+      </button>
+      <div id="llm-box" class="acc-body" hidden>
+        <p class="hint">Hier wird das Sprachmodell angeschlossen, z. B. ein lokales Ollama oder LM Studio oder ein KI-Server im internen Netz. Unterstützt wird jede OpenAI-kompatible Schnittstelle. Die Einstellung gilt für alle Nutzer dieser Installation.</p>
+        <div class="form-grid">
+          <label for="llm-preset">Vorlage</label>
+          <select id="llm-preset" class="input">
+            <option value="">Eigene Adresse</option>
+            <option value="http://host.docker.internal:11434/v1">Ollama auf diesem Rechner</option>
+            <option value="http://ollama:11434/v1">Ollama im Docker-Container (Profil „ollama“)</option>
+            <option value="http://host.docker.internal:1234/v1">LM Studio auf diesem Rechner</option>
+            <option value="http://localhost:11434/v1">Ollama, App ohne Docker gestartet</option>
+          </select>
+
+          <label for="llm-url">Adresse</label>
+          <input id="llm-url" class="input mono" placeholder="http://host.docker.internal:11434/v1" spellcheck="false">
+
+          <label for="llm-model">Modell</label>
+          <div class="with-button">
+            <input id="llm-model" class="input mono" list="llm-models" placeholder="z. B. gemma4" spellcheck="false">
+            <datalist id="llm-models"></datalist>
+            <button id="llm-test" class="secondary" type="button">Verbindung testen</button>
+          </div>
+
+          <label for="llm-key">API-Schlüssel</label>
+          <input id="llm-key" class="input mono" type="password" autocomplete="off" placeholder="leer lassen, wenn nicht nötig">
+
+          <span></span>
+          <div class="checks">
+            <label><input id="llm-json" type="checkbox"> JSON-Modus (abschalten, falls der Server <code>response_format</code> nicht kennt)</label>
+            <label><input id="llm-ssl" type="checkbox"> Zertifikat prüfen (abschalten bei selbstsignierten Zertifikaten)</label>
+          </div>
+        </div>
+        <div id="llm-msg" class="msg"></div>
+        <div class="panel-foot">
+          <button id="llm-reset" class="ghost" type="button">Werte aus .env verwenden</button>
+          <span class="spacer"></span>
+          <button id="llm-cancel" class="ghost" type="button">Abbrechen</button>
+          <button id="llm-save" class="primary" type="button">Speichern</button>
+        </div>
       </div>
-    </div>
-    <div class="table-wrap">
-      <table class="results">
-        <thead id="res-head"></thead>
-        <tbody id="res-rows"></tbody>
-      </table>
-    </div>
-    <p id="empty" class="hint">Noch keine Dokumente verarbeitet.</p>
-  </section>
+    </section>
+
+    <section class="acc-item" data-acc="vars">
+      <button class="acc-head" type="button" aria-expanded="false" aria-controls="vars-box">
+        <span class="acc-caret">▸</span> Variablen verwalten <span id="var-count" class="badge">0</span>
+      </button>
+      <div id="vars-box" class="acc-body" hidden>
+        <p class="hint">Diese Variablen sucht die KI in jedem PDF. Ein sprechender Name verbessert die Trefferqualität. Das Regex-Muster wird genutzt, wenn die KI nicht erreichbar ist oder „Keine KI“ gewählt ist; mit einer Klammergruppe <code>( )</code> zählt nur deren Inhalt. Enter legt eine neue Zeile an.</p>
+        <div id="var-list"></div>
+        <button id="add-var" class="secondary">+ Variable hinzufügen</button>
+        <div id="var-msg" class="msg"></div>
+        <div class="panel-foot">
+          <button id="vars-cancel" class="ghost">Abbrechen</button>
+          <button id="save-vars" class="primary">Speichern</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="acc-item" data-acc="prompt">
+      <button class="acc-head" type="button" aria-expanded="false" aria-controls="prompt-box">
+        <span class="acc-caret">▸</span> System-Prompt <span id="prompt-state" class="acc-meta label">Standard</span>
+      </button>
+      <div id="prompt-box" class="acc-body" hidden>
+        <p class="hint">Dieser Text geht bei jedem Dokument als System-Prompt an die KI. Die Liste der Variablen und das Antwortformat ergänzt die App automatisch.</p>
+        <textarea id="prompt-text" class="input mono prompt-text" rows="6" spellcheck="false" aria-label="System-Prompt"></textarea>
+        <div id="prompt-msg" class="msg"></div>
+        <div class="panel-foot">
+          <button id="prompt-reset" class="ghost">Auf Standard zurücksetzen</button>
+          <span class="spacer"></span>
+          <button id="prompt-cancel" class="ghost">Abbrechen</button>
+          <button id="prompt-save" class="primary">Speichern</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="acc-item" data-acc="upload">
+      <button class="acc-head" type="button" aria-expanded="true" aria-controls="upload-box">
+        <span class="acc-caret">▸</span> PDF hochladen
+      </button>
+      <div id="upload-box" class="acc-body">
+        <label id="drop" class="drop">
+          <input id="file-input" type="file" accept="application/pdf,.pdf,application/zip,.zip" multiple hidden>
+          <strong>PDF hochladen</strong>
+          <span>Eine oder mehrere PDFs oder ZIP-Archive hierher ziehen oder klicken. PDFs in ZIP-Archiven werden automatisch entpackt. Die interne KI-Infrastruktur liest jedes Dokument und füllt die Variablen. Bitte danach prüfen.</span>
+        </label>
+        <p id="upload-msg" class="upload-msg" hidden></p>
+      </div>
+    </section>
+  </div>
+
+  <div class="panel">
+  <div class="results-head">
+    <div class="count"><strong id="doc-count">0</strong> Dokumente</div>
+    <span class="spacer"></span>
+    <button id="clear" class="secondary">Leeren</button>
+    <button id="export" class="secondary" disabled>Excel exportieren</button>
+  </div>
+  <div id="table-wrap" class="table-wrap">
+    <table class="results">
+      <thead id="res-head"></thead>
+      <tbody id="res-rows"></tbody>
+    </table>
+  </div>
+  <p id="empty" class="hint">Noch keine Dokumente verarbeitet.</p>
+  </div>
+</section>
+
+<!-- PDF-Ansicht rechts -->
+<aside class="viewer" aria-label="PDF-Ansicht">
+  <div class="viewer-head">
+    <span class="label">Dokument</span>
+    <span id="viewer-title" class="viewer-title">–</span>
+    <span class="legend"><i></i>erkannte Werte</span>
+    <span id="viewer-id" class="mono viewer-id"></span>
+  </div>
+  <div id="viewer-empty" class="viewer-empty">
+    <strong>Keine Vorschau</strong>
+    <span>Lade ein PDF hoch oder klicke in der Tabelle auf ein Dokument.</span>
+  </div>
+  <iframe id="viewer-frame" class="viewer-frame" title="PDF-Vorschau" hidden></iframe>
+</aside>
 </main>
-<script src="app.js"></script>
+
+
+<script type="module" src="js/main.js"></script>
 </body>
 </html>

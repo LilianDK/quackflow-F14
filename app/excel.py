@@ -10,11 +10,11 @@ def build_workbook(variables: list[dict], results: list[dict]) -> bytes:
     wb = Workbook()
     ws = wb.active
     ws.title = "Ergebnisse"
-    headers = ["Datei"] + [v["name"] for v in variables] + ["Status"]
+    headers = ["Datei"] + [v["name"] for v in variables] + ["Methode", "Status"]
     ws.append(headers)
     for cell in ws[1]:
         cell.font = Font(bold=True, color="FFFFFF")
-        cell.fill = PatternFill("solid", fgColor="2F5597")
+        cell.fill = PatternFill("solid", fgColor="0A2A5C")
         cell.alignment = Alignment(vertical="center")
 
     for r in results:
@@ -30,7 +30,8 @@ def build_workbook(variables: list[dict], results: list[dict]) -> bytes:
             if v.get("type") == "boolean" and isinstance(val, bool):
                 val = "Ja" if val else "Nein"
             row.append(val)
-        row.append(r.get("error") or "OK")
+        row.append({"ki": "KI", "regex": "Regex"}.get(r.get("method"), ""))
+        row.append(r.get("error") or r.get("note") or "OK")
         ws.append(row)
 
     for idx, v in enumerate(variables, start=2):
@@ -38,6 +39,10 @@ def build_workbook(variables: list[dict], results: list[dict]) -> bytes:
             for cell in ws.iter_cols(min_col=idx, max_col=idx, min_row=2):
                 for c in cell:
                     c.number_format = "DD.MM.YYYY"
+        if v.get("type") == "alnum":  # als Text, damit Excel nichts in Zahlen umwandelt
+            for cell in ws.iter_cols(min_col=idx, max_col=idx, min_row=2):
+                for c in cell:
+                    c.number_format = "@"
 
     for col in range(1, len(headers) + 1):
         letter = get_column_letter(col)
@@ -48,13 +53,14 @@ def build_workbook(variables: list[dict], results: list[dict]) -> bytes:
 
     # zweites Blatt: Variablendefinitionen zur Nachvollziehbarkeit
     ws2 = wb.create_sheet("Variablen")
-    ws2.append(["Name", "Typ", "Beschreibung"])
+    ws2.append(["Name", "Typ", "Regex", "Beschreibung"])
     for cell in ws2[1]:
         cell.font = Font(bold=True)
     for v in variables:
-        ws2.append([v["name"], v.get("type", "text"), v.get("description", "")])
+        ws2.append([v["name"], v.get("type", "text"), v.get("regex", ""), v.get("description", "")])
     ws2.column_dimensions["A"].width = 25
-    ws2.column_dimensions["C"].width = 80
+    ws2.column_dimensions["C"].width = 40
+    ws2.column_dimensions["D"].width = 80
 
     buf = io.BytesIO()
     wb.save(buf)

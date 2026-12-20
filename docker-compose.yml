@@ -3,11 +3,13 @@ name: quackflow-f14  # Docker verlangt Kleinbuchstaben
 services:
   extractor:
     build: ./extractor
+    image: ${DOCKERHUB_USER:-quackflow}/quackflow-f14-extractor:${TAG:-latest}
     restart: unless-stopped
     # nur intern erreichbar; zum Debuggen ggf. "8001:8001" freigeben
 
   app:
     build: ./app
+    image: ${DOCKERHUB_USER:-quackflow}/quackflow-f14-app:${TAG:-latest}
     restart: unless-stopped
     depends_on: [extractor]
     ports:
@@ -17,13 +19,40 @@ services:
       DATA_DIR: /data
       LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434/v1}
       LLM_API_KEY: ${LLM_API_KEY:-}
-      LLM_MODEL: ${LLM_MODEL:-llama3.1:8b}
+      LLM_MODEL: ${LLM_MODEL:-gemma4}
       LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0}
       LLM_TIMEOUT: ${LLM_TIMEOUT:-300}
       LLM_MAX_CHARS: ${LLM_MAX_CHARS:-60000}
       LLM_JSON_MODE: ${LLM_JSON_MODE:-true}
       LLM_VERIFY_SSL: ${LLM_VERIFY_SSL:-true}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-http://host.docker.internal:3000}
+      LANGFUSE_ENVIRONMENT: ${LANGFUSE_ENVIRONMENT:-default}
+      LANGFUSE_LOG_CONTENT: ${LANGFUSE_LOG_CONTENT:-true}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./data:/data
+
+  # Optional: lokales Sprachmodell direkt mitstarten
+  #   docker compose --profile ollama up -d
+  #   docker compose exec ollama ollama pull gemma4
+  # Danach in der Oberfläche unter „KI-Verbindung“ die Vorlage „Ollama im Docker-Container“ wählen.
+  ollama:
+    image: ollama/ollama:0.40.24
+    profiles: [ollama]
+    restart: unless-stopped
+    volumes:
+      - ollama:/root/.ollama
+    # Mit NVIDIA-Grafikkarte die folgenden Zeilen einkommentieren:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+volumes:
+  ollama:

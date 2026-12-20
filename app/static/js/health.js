@@ -1,0 +1,32 @@
+// Statusmeldung oben: Extractor, KI-Server und Modell
+import { $, esc } from "./dom.js";
+import { api } from "./api.js";
+
+const code = (s) => `<code>${esc(s)}</code>`;
+
+function message(h) {
+  if (h.llm === "model_missing") {
+    const available = (h.llm_models || []).map(code).join(", ") || "keine";
+    return { warn: true, html: `Das Modell ${code(h.llm_model)} fehlt im LLM-Server. Bitte einmal ${code(`ollama pull ${h.llm_model}`)} ausführen`
+      + ` oder unter „KI-Verbindung“ ein vorhandenes Modell wählen. Verfügbar: ${available}.` };
+  }
+  if (h.extractor === "ok" && h.llm === "ok") {
+    return { warn: false, html: `Bereit: Extractor ok · LLM ${code(h.llm_model)} erreichbar${h.tracing ? " · Tracing: Langfuse" : ""}.` };
+  }
+  return { warn: true, html: `Eingeschränkt: Extractor ${esc(h.extractor)} · LLM ${code(h.llm_model)} ${esc(h.llm)}.`
+    + " Bitte unter „KI-Verbindung“ Adresse und Modell prüfen." };
+}
+
+export async function checkHealth() {
+  const box = $("health");
+  try {
+    const h = await api.health();
+    if (h.version) $("version").textContent = "v" + h.version;
+    const { warn, html } = message(h);
+    box.className = "notice" + (warn ? " warn" : "");
+    box.innerHTML = html;
+  } catch {
+    box.className = "notice warn";
+    box.textContent = "Backend nicht erreichbar.";
+  }
+}

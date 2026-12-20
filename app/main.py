@@ -1,73 +1,60 @@
-"""Haupt-API: Web-Oberfläche, Variablenverwaltung, Orchestrierung (Extractor -> LLM) und Excel-Export."""
-import json
+"""quackflow-F14 · Haupt-API: Web-Oberfläche, Einstellungen, Verarbeitung und Excel-Export.
+
+Aufbau:
+  storage.py           Variablen und System-Prompt speichern
+  pipeline.py          ein PDF verarbeiten (Extractor -> KI oder Regex -> Markierung)
+  extractor_client.py  Aufrufe an den Extractor-Microservice
+  llm.py               Aufrufe an die interne KI-Infrastruktur
+  regex_extract.py     Extraktion ohne KI
+  archive.py           PDFs aus ZIP-Archiven holen
+  excel.py             Excel-Datei bauen
+  static/              Oberfläche (Aussehen: static/css/theme.css)
+"""
+import base64
 from datetime import datetime
 from pathlib import Path
-from typing import Literal
 
-import httpx
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field, field_validator
 
 import config
+import extractor_client
+import llm
+import storage
+import tracing
+from archive import pdfs_from_zip
 from excel import build_workbook
-from llm import extract_variables
+from models import ExportRequest, LLMSettingsIn, Method, SystemPrompt, Variable
+from pipeline import process_pdf
 
 app = FastAPI(title="quackflow-F14", version="1.0.0")
-VARIABLES_FILE = Path(config.DATA_DIR) / "variables.json"
-
-DEFAULT_VARIABLES = [
-    {"name": "Dokumenttyp", "description": "Art des Dokuments, z. B. Rechnung, Vertrag, Angebot", "type": "text"},
-    {"name": "Datum", "description": "Ausstellungsdatum des Dokuments", "type": "date"},
-    {"name": "Absender", "description": "Name der Firma oder Person, die das Dokument erstellt hat", "type": "text"},
-]
+MAX_BYTES = config.MAX_UPLOAD_MB * 1024 * 1024
 
 
-class Variable(BaseModel):
-    name: str = Field(min_length=1, max_length=100)
-    description: str = ""
-    type: Literal["text", "number", "date", "boolean"] = "text"
-
-    @field_validator("name")
-    @classmethod
-    def strip_name(cls, v: str) -> str:
-        return v.strip()
+@app.on_event("shutdown")
+def _flush_traces():
+    tracing.flush()
 
 
-class ExportRequest(BaseModel):
-    variables: list[Variable]
-    results: list[dict]
+async def read_upload(file: UploadFile) -> bytes:
+    data = await file.read()
+    if len(data) > MAX_BYTES:
+        raise HTTPException(413, f"Datei größer als {config.MAX_UPLOAD_MB} MB.")
+    return data
 
 
-def load_variables() -> list[dict]:
-    if VARIABLES_FILE.exists():
-        return json.loads(VARIABLES_FILE.read_text(encoding="utf-8"))
-    return DEFAULT_VARIABLES
-
-
+# ---------- Status ----------
 @app.get("/api/health")
 async def health():
-    status = {"app": "ok", "llm_base_url": config.LLM_BASE_URL, "llm_model": config.LLM_MODEL}
-    async with httpx.AsyncClient(timeout=5) as client:
-        try:
-            r = await client.get(f"{config.EXTRACTOR_URL}/health")
-            status["extractor"] = "ok" if r.status_code == 200 else f"Fehler {r.status_code}"
-        except httpx.HTTPError as exc:
-            status["extractor"] = f"nicht erreichbar ({exc.__class__.__name__})"
-    headers = {"Authorization": f"Bearer {config.LLM_API_KEY}"} if config.LLM_API_KEY else {}
-    async with httpx.AsyncClient(timeout=5, verify=config.LLM_VERIFY_SSL) as client:
-        try:
-            r = await client.get(f"{config.LLM_BASE_URL}/models", headers=headers)
-            status["llm"] = "ok" if r.status_code == 200 else f"Fehler {r.status_code}"
-        except httpx.HTTPError as exc:
-            status["llm"] = f"nicht erreichbar ({exc.__class__.__name__})"
-    return status
+    return {"app": "ok", "version": app.version, "tracing": tracing.enabled(),
+            "extractor": await extractor_client.check(), **await llm.check(storage.load_llm_settings())}
 
 
+# ---------- Einstellungen ----------
 @app.get("/api/variables")
 def get_variables():
-    return load_variables()
+    return storage.load_variables()
 
 
 @app.put("/api/variables")
@@ -75,53 +62,85 @@ def put_variables(variables: list[Variable]):
     names = [v.name for v in variables]
     if len(names) != len(set(names)):
         raise HTTPException(400, "Variablennamen müssen eindeutig sein.")
-    data = [v.model_dump() for v in variables]
-    VARIABLES_FILE.parent.mkdir(parents=True, exist_ok=True)
-    VARIABLES_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    return data
+    return storage.save_variables([v.model_dump() for v in variables])
+
+
+def _prompt_response(prompt: str) -> dict:
+    return {"prompt": prompt, "default": llm.DEFAULT_SYSTEM_PROMPT}
+
+
+@app.get("/api/system-prompt")
+def get_system_prompt():
+    return _prompt_response(storage.load_system_prompt())
+
+
+@app.put("/api/system-prompt")
+def put_system_prompt(body: SystemPrompt):
+    """Leerer Text setzt auf den Standard zurück."""
+    return _prompt_response(storage.save_system_prompt(body.prompt))
+
+
+def _llm_response(s: storage.LLMSettings) -> dict:
+    """Schlüssel nie zurückgeben, nur ob einer gesetzt ist."""
+    return {"base_url": s.base_url, "model": s.model, "has_api_key": bool(s.api_key),
+            "json_mode": s.json_mode, "verify_ssl": s.verify_ssl}
+
+
+def _merge_llm(body: LLMSettingsIn) -> storage.LLMSettings:
+    current = storage.load_llm_settings()
+    return storage.LLMSettings(body.base_url, body.model, current.api_key if body.api_key is None else body.api_key.strip(),
+                               body.json_mode, body.verify_ssl)
+
+
+@app.get("/api/llm-settings")
+def get_llm_settings():
+    return _llm_response(storage.load_llm_settings())
+
+
+@app.put("/api/llm-settings")
+def put_llm_settings(body: LLMSettingsIn):
+    return _llm_response(storage.save_llm_settings(_merge_llm(body)))
+
+
+@app.delete("/api/llm-settings")
+def reset_llm_settings():
+    """Zurück zu den Werten aus der .env."""
+    return _llm_response(storage.reset_llm_settings())
+
+
+@app.post("/api/llm-settings/test")
+async def test_llm_settings(body: LLMSettingsIn):
+    """Verbindung mit den eingegebenen Werten prüfen, ohne sie zu speichern."""
+    return await llm.check(_merge_llm(body))
+
+
+# ---------- Verarbeitung ----------
+@app.post("/api/unzip")
+async def unzip(file: UploadFile = File(...)):
+    """ZIP-Archiv öffnen und alle enthaltenen PDFs zurückgeben."""
+    try:
+        pdfs, skipped = pdfs_from_zip(await read_upload(file), MAX_BYTES)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc).replace("Datei ", f"{file.filename} ", 1))
+    return {"files": [{"filename": name, "pdf_base64": base64.b64encode(data).decode()} for name, data in pdfs],
+            "skipped": skipped}
 
 
 @app.post("/api/process")
-async def process(file: UploadFile = File(...)):
-    """Ein PDF verarbeiten: an den Extractor senden, Text ans LLM geben, Variablen zurückgeben."""
-    variables = load_variables()
+async def process(file: UploadFile = File(...), method: Method = Form("auto")):
+    """Ein PDF verarbeiten (mit Langfuse-Trace, falls aktiviert)."""
+    variables = storage.load_variables()
     if not variables:
         raise HTTPException(400, "Bitte zuerst mindestens eine Variable definieren.")
-    data = await file.read()
-    if len(data) > config.MAX_UPLOAD_MB * 1024 * 1024:
-        raise HTTPException(413, f"Datei größer als {config.MAX_UPLOAD_MB} MB.")
-
-    result = {"filename": file.filename, "values": None, "error": None, "page_count": None}
-
-    # 1) PDF-Extraktion über den Microservice
-    try:
-        async with httpx.AsyncClient(timeout=120) as client:
-            r = await client.post(
-                f"{config.EXTRACTOR_URL}/extract",
-                files={"file": (file.filename, data, "application/pdf")},
-            )
-        if r.status_code != 200:
-            result["error"] = f"Extraktion fehlgeschlagen: {r.json().get('detail', r.text)}"
-            return result
-        extracted = r.json()
-    except httpx.HTTPError as exc:
-        result["error"] = f"Extractor nicht erreichbar: {exc}"
-        return result
-
-    result["page_count"] = extracted["page_count"]
-    if extracted["char_count"] == 0:
-        result["error"] = "Kein Text im PDF gefunden (evtl. eingescanntes Dokument ohne Textebene)."
-        return result
-
-    # 2) Variablen per LLM extrahieren
-    try:
-        result["values"] = await extract_variables(extracted["text"], variables)
-    except httpx.HTTPStatusError as exc:
-        result["error"] = f"LLM-Fehler {exc.response.status_code}: {exc.response.text[:300]}"
-    except httpx.HTTPError as exc:
-        result["error"] = f"LLM nicht erreichbar: {exc}"
-    except (ValueError, KeyError) as exc:
-        result["error"] = f"LLM-Antwort war kein gültiges JSON: {exc}"
+    data = await read_upload(file)
+    with tracing.observe("process-pdf", input={"filename": file.filename, "method": method}) as span:
+        result = await process_pdf(file.filename, data, method, variables)
+        span.update(
+            output=tracing.content(result["values"]) if result["values"] is not None else None,
+            level="ERROR" if result["error"] else "DEFAULT",
+            status_message=result["error"],
+            metadata={"page_count": result["page_count"]},
+        )
     return result
 
 
@@ -134,6 +153,16 @@ def export(req: ExportRequest):
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+# ---------- Oberfläche ----------
+@app.middleware("http")
+async def no_stale_static(request, call_next):
+    """Browser soll Oberflächen-Dateien immer neu prüfen, damit nach einem Update kein alter Stand gemischt wird."""
+    response = await call_next(request)
+    if not request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
 
 
 app.mount("/", StaticFiles(directory=Path(__file__).parent / "static", html=True), name="static")
