@@ -30,7 +30,7 @@ langfuse:
 
 # Optionales Secret mit LLM_API_KEY, LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY.
 # Wird von Hand angelegt (README), weil das Repo öffentlich ist. Fehlt es, läuft die App ohne diese Werte.
-existingSecret: quackflow-f14-secrets
+existingSecret: quackflowf14-secrets
 
 maxUploadMb: "50"
 
