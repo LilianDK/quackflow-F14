@@ -22,6 +22,7 @@
   color-scheme: dark;
 }
 * { box-sizing:border-box; }
+[hidden] { display:none !important; }
 body { margin:0; background:var(--bg) var(--pattern) repeat; background-size:320px 340px; color:var(--text); font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
 .mono { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
 
@@ -34,7 +35,21 @@ body { margin:0; background:var(--bg) var(--pattern) repeat; background-size:320
 .topbar .ghost { color:var(--topbar-text); border:1px solid rgba(255,255,255,.25); }
 .topbar .ghost:hover { background:rgba(255,255,255,.08); }
 
-main { padding:28px 32px 48px; }
+main.layout { display:grid; grid-template-columns:minmax(0, 1fr) minmax(380px, 42%); gap:24px; padding:28px 32px 32px; align-items:start; }
+.work { min-width:0; }
+
+/* PDF-Ansicht rechts */
+.viewer { position:sticky; top:80px; height:calc(100vh - 104px); display:flex; flex-direction:column;
+  background:var(--surface); border:1px solid var(--line); border-radius:4px; overflow:hidden; }
+.viewer-head { display:flex; align-items:baseline; gap:10px; padding:10px 14px; border-bottom:1px solid var(--line); background:var(--surface-2); min-width:0; }
+.section-label-inline { font-family: ui-monospace, Menlo, Consolas, monospace; font-size:.7rem; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+.viewer-title { font-weight:600; font-size:.9rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
+.viewer-id { font-size:.75rem; color:var(--muted); }
+.viewer-frame { flex:1; width:100%; border:0; background:#525659; }
+.viewer-empty { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:24px; text-align:center; color:var(--muted); font-size:.85rem; }
+.viewer-empty strong { color:var(--text); font-size:.95rem; }
+tbody tr.clickable { cursor:pointer; }
+tbody tr.selected { background:var(--input); box-shadow:inset 3px 0 0 var(--primary); }
 h1 { margin:0 0 8px; font-size:1.75rem; font-weight:700; }
 .lead { margin:0 0 20px; max-width:110ch; color:var(--muted); font-size:.9rem; }
 
@@ -112,7 +127,11 @@ td.file .sub { color:var(--link); font-size:.78rem; }
 .field ::placeholder { color:var(--muted); opacity:.7; }
 #add-var { margin-top:8px; }
 
+@media (max-width:1100px) {
+  main.layout { grid-template-columns:1fr; }
+  .viewer { position:static; height:70vh; }
+}
 @media (max-width:640px) {
-  .topbar { padding:0 16px; } main { padding:20px 16px 40px; }
+  .topbar { padding:0 16px; } main.layout { padding:20px 16px 40px; }
   .field-row { grid-template-columns:1fr; }
 }

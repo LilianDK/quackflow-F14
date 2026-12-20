@@ -3,6 +3,7 @@ let variables = [];   // gespeicherter Stand
 let draft = [];       // Bearbeitungsstand im Panel
 let results = [];
 let seq = 0;
+let selectedId = null;
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -88,9 +89,11 @@ async function handleFiles(fileList) {
   if (!files.length) return;
   if (!variables.length) { openPanel(); $("var-msg").innerHTML = '<span class="status-err">Bitte zuerst mindestens eine Variable definieren.</span>'; return; }
   const entries = files.map((f) => {
-    const r = { id: `qf-${String(++seq).padStart(4, "0")}`, filename: f.name, values: null, error: null, running: true };
+    const r = { id: `qf-${String(++seq).padStart(4, "0")}`, filename: f.name, values: null, error: null, running: true,
+      url: URL.createObjectURL(f) };
     results.push(r); return [f, r];
   });
+  showPdf(entries[0][1]);
   renderResults();
   for (const [file, entry] of entries) {  // nacheinander, um das LLM nicht zu überlasten
     const fd = new FormData(); fd.append("file", file);
@@ -118,7 +121,7 @@ function renderResults() {
     const status = r.running ? '<span class="status-run">läuft …</span>'
       : r.error ? `<span class="status-err">${esc(r.error)}</span>` : '<span class="status-ok">OK</span>';
     const sub = r.page_count ? `${r.page_count} ${r.page_count === 1 ? "Seite" : "Seiten"}` : "";
-    return `<tr><td class="id">${r.id}</td><td class="file"><strong>${esc(r.filename)}</strong><span class="sub">${sub}</span></td>${
+    return `<tr class="clickable${r.id === selectedId ? " selected" : ""}" data-id="${r.id}"><td class="id">${r.id}</td><td class="file"><strong>${esc(r.filename)}</strong><span class="sub">${sub}</span></td>${
       variables.map((v) => `<td>${r.values ? fmt(r.values[v.name], v.type) : ""}</td>`).join("")}<td>${status}</td></tr>`;
   }).join("");
   $("doc-count").textContent = results.length;
@@ -127,7 +130,28 @@ function renderResults() {
   $("export").disabled = !results.some((r) => !r.running);
 }
 
-$("clear").onclick = () => { results = results.filter((r) => r.running); renderResults(); };
+$("clear").onclick = () => {
+  results.filter((r) => !r.running).forEach((r) => URL.revokeObjectURL(r.url));
+  results = results.filter((r) => r.running);
+  if (!results.some((r) => r.id === selectedId)) showPdf(null);
+  renderResults();
+};
+
+// ---------- PDF-Ansicht ----------
+function showPdf(r) {
+  selectedId = r ? r.id : null;
+  $("viewer-title").textContent = r ? r.filename : "–";
+  $("viewer-id").textContent = r ? r.id : "";
+  $("viewer-empty").hidden = !!r;
+  $("viewer-frame").hidden = !r;
+  if (r) $("viewer-frame").src = r.url + "#view=FitH&navpanes=0";
+  else $("viewer-frame").removeAttribute("src");
+  document.querySelectorAll("#res-rows tr").forEach((tr) => tr.classList.toggle("selected", tr.dataset.id === selectedId));
+}
+$("res-rows").addEventListener("click", (e) => {
+  const tr = e.target.closest("tr[data-id]");
+  if (tr) showPdf(results.find((r) => r.id === tr.dataset.id));
+});
 
 $("export").onclick = async () => {
   const done = results.filter((r) => !r.running);

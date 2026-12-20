@@ -13,7 +13,7 @@
       document.documentElement.dataset.theme = t;
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=1.1.0">
+  <link rel="stylesheet" href="style.css?v=1.2.0">
 </head>
 <body>
 <header class="topbar">
@@ -24,7 +24,8 @@
   <button id="theme-toggle" class="ghost" type="button" aria-label="Farbmodus wechseln"></button>
 </header>
 
-<main>
+<main class="layout">
+<section class="work">
   <h1>PDF-Extraktion</h1>
   <p class="lead">quackflow-F14 liest PDF-Dokumente aus. Der Text wird extrahiert und an das interne LLM übergeben, das die
     definierten Variablen herausliest. Die Ergebnisse lassen sich prüfen und als Excel exportieren. Es werden keine Daten an eine Public Cloud übertragen.</p>
@@ -53,6 +54,21 @@
     </table>
   </div>
   <p id="empty" class="hint">Noch keine Dokumente verarbeitet.</p>
+</section>
+
+<!-- PDF-Ansicht rechts -->
+<aside class="viewer" aria-label="PDF-Ansicht">
+  <div class="viewer-head">
+    <span class="section-label-inline">Dokument</span>
+    <span id="viewer-title" class="viewer-title">–</span>
+    <span id="viewer-id" class="mono viewer-id"></span>
+  </div>
+  <div id="viewer-empty" class="viewer-empty">
+    <strong>Keine Vorschau</strong>
+    <span>Lade ein PDF hoch oder klicke in der Tabelle auf ein Dokument.</span>
+  </div>
+  <iframe id="viewer-frame" class="viewer-frame" title="PDF-Vorschau" hidden></iframe>
+</aside>
 </main>
 
 <!-- Seitenpanel: Variablen -->
@@ -74,6 +90,6 @@
     <button id="save-vars" class="primary">Speichern</button>
   </div>
 </aside>
-<script src="app.js?v=1.1.0"></script>
+<script src="app.js?v=1.2.0"></script>
 </body>
 </html>
