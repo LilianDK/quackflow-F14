@@ -16,16 +16,19 @@ TYPE_HINTS = {
 }
 
 
-def build_messages(text: str, variables: list[dict]) -> list[dict]:
+DEFAULT_SYSTEM_PROMPT = (
+    "Du bist ein präzises System zur Informationsextraktion aus Dokumenten. "
+    "Antworte ausschließlich mit einem einzigen JSON-Objekt, ohne Erklärungen und ohne Markdown. "
+    "Wenn ein Wert im Dokument nicht vorkommt, setze null. Erfinde keine Werte."
+)
+
+
+def build_messages(text: str, variables: list[dict], system_prompt: str | None = None) -> list[dict]:
     lines = []
     for v in variables:
         lines.append(f'- "{v["name"]}" ({TYPE_HINTS.get(v.get("type", "text"), "Zeichenkette")}): {v.get("description", "")}')
     keys = ", ".join(f'"{v["name"]}"' for v in variables)
-    system = (
-        "Du bist ein präzises System zur Informationsextraktion aus Dokumenten. "
-        "Antworte ausschließlich mit einem einzigen JSON-Objekt, ohne Erklärungen und ohne Markdown. "
-        "Wenn ein Wert im Dokument nicht vorkommt, setze null. Erfinde keine Werte."
-    )
+    system = system_prompt or DEFAULT_SYSTEM_PROMPT
     user = (
         "Extrahiere die folgenden Variablen aus dem Dokument:\n"
         + "\n".join(lines)
@@ -86,10 +89,10 @@ def coerce(value, vtype: str):
     return str(value)
 
 
-async def extract_variables(text: str, variables: list[dict]) -> dict:
+async def extract_variables(text: str, variables: list[dict], system_prompt: str | None = None):
     payload = {
         "model": config.LLM_MODEL,
-        "messages": build_messages(text, variables),
+        "messages": build_messages(text, variables, system_prompt),
         "temperature": config.LLM_TEMPERATURE,
     }
     if config.LLM_JSON_MODE:

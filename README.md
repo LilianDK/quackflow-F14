@@ -62,7 +62,8 @@ pip install -r extractor/requirements.txt -r app/requirements.txt
 Über das Auswahlfeld „Methode“ in der Oberfläche:
 
 - **Automatisch** (Standard): erst die KI; ist sie nicht erreichbar oder antwortet fehlerhaft, wird per Regex ausgelesen. Die Tabelle zeigt dann „Regex“ und den Grund.
-- **Nur KI** und **Nur Regex**: jeweils ausschließlich diese Methode.
+- **KI**: nur die KI.
+- **Keine KI**: nur reguläre Ausdrücke (Regex), die KI wird nicht angefragt.
 
 Pro Variable kann ein regulärer Ausdruck hinterlegt werden (Groß-/Kleinschreibung egal). Enthält er eine Klammergruppe, gilt
 nur deren Inhalt als Wert, z. B. `Rechnungsnummer:\s*(\S+)`. Datums-Variablen ohne eigenes Muster nehmen das erste Datum im

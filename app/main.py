@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field, field_validator
 import config
 import tracing
 from excel import build_workbook
-from llm import extract_variables
+from llm import DEFAULT_SYSTEM_PROMPT, extract_variables
 from regex_extract import compile_pattern, extract_with_regex
 
 app = FastAPI(title="quackflow-F14", version="1.0.0")
@@ -25,6 +25,7 @@ app = FastAPI(title="quackflow-F14", version="1.0.0")
 def _flush_traces():
     tracing.flush()
 VARIABLES_FILE = Path(config.DATA_DIR) / "variables.json"
+SYSTEM_PROMPT_FILE = Path(config.DATA_DIR) / "system_prompt.txt"
 
 DEFAULT_VARIABLES = [
     {"name": "Dokumenttyp", "description": "Art des Dokuments, z. B. Rechnung, Vertrag, Angebot", "type": "text"},
@@ -54,6 +55,18 @@ class Variable(BaseModel):
     @classmethod
     def strip_name(cls, v: str) -> str:
         return v.strip()
+
+
+class SystemPrompt(BaseModel):
+    prompt: str = Field(max_length=20000)
+
+
+def load_system_prompt() -> str:
+    if SYSTEM_PROMPT_FILE.exists():
+        text = SYSTEM_PROMPT_FILE.read_text(encoding="utf-8").strip()
+        if text:
+            return text
+    return DEFAULT_SYSTEM_PROMPT
 
 
 class ExportRequest(BaseModel):
@@ -113,6 +126,19 @@ def put_variables(variables: list[Variable]):
     return data
 
 
+@app.get("/api/system-prompt")
+def get_system_prompt():
+    return {"prompt": load_system_prompt(), "default": DEFAULT_SYSTEM_PROMPT}
+
+
+@app.put("/api/system-prompt")
+def put_system_prompt(body: SystemPrompt):
+    """Leerer Text setzt auf den Standard zurück."""
+    SYSTEM_PROMPT_FILE.parent.mkdir(parents=True, exist_ok=True)
+    SYSTEM_PROMPT_FILE.write_text(body.prompt.strip(), encoding="utf-8")
+    return {"prompt": load_system_prompt(), "default": DEFAULT_SYSTEM_PROMPT}
+
+
 @app.post("/api/process")
 async def process(file: UploadFile = File(...), method: Literal["auto", "ki", "regex"] = Form("auto")):
     """Ein PDF verarbeiten (mit Langfuse-Trace, falls aktiviert).
@@ -169,7 +195,7 @@ async def _process(file: UploadFile, method: str = "auto"):
     ki_error = None
     if method in ("ki", "auto"):
         try:
-            result["values"], quotes = await extract_variables(extracted["text"], variables)
+            result["values"], quotes = await extract_variables(extracted["text"], variables, load_system_prompt())
             result["method"] = "ki"
         except httpx.HTTPStatusError as exc:
             ki_error = f"KI-Fehler {exc.response.status_code}: {exc.response.text[:300]}"

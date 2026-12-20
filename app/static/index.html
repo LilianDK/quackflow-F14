@@ -13,7 +13,7 @@
       document.documentElement.dataset.theme = t;
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=1.6.0">
+  <link rel="stylesheet" href="style.css?v=1.7.0">
 </head>
 <body>
 <header class="topbar">
@@ -34,39 +34,69 @@
 
   <div id="health" class="notice">Status wird geprüft …</div>
 
-  <div class="toolbar">
-    <button id="upload-btn" class="primary">+ PDFs hochladen</button>
-    <button id="vars-btn" class="secondary" aria-expanded="false" aria-controls="vars-box">Variablen verwalten <span id="var-count" class="badge">0</span> <span id="vars-caret" class="caret">▾</span></button>
-    <label class="method"><span class="mono">Methode</span>
-      <select id="method" aria-label="Extraktionsmethode">
-        <option value="auto">Automatisch (KI, sonst Regex)</option>
-        <option value="ki">Nur KI</option>
-        <option value="regex">Nur Regex</option>
-      </select>
-    </label>
+  <div class="acc">
+    <section class="acc-item" data-acc="vars">
+      <button class="acc-head" type="button" aria-expanded="false" aria-controls="vars-box">
+        <span class="acc-caret">▸</span> Variablen verwalten <span id="var-count" class="badge">0</span>
+      </button>
+      <div id="vars-box" class="acc-body" hidden>
+        <p class="hint">Diese Variablen sucht die KI in jedem PDF. Ein sprechender Name verbessert die Trefferqualität. Das Regex-Muster wird genutzt, wenn die KI nicht erreichbar ist oder „Keine KI“ gewählt ist; mit einer Klammergruppe <code>( )</code> zählt nur deren Inhalt. Enter legt eine neue Zeile an.</p>
+        <div id="var-list"></div>
+        <button id="add-var" class="secondary">+ Variable hinzufügen</button>
+        <div id="var-msg" class="msg"></div>
+        <div class="vars-foot">
+          <button id="vars-cancel" class="ghost">Abbrechen</button>
+          <button id="save-vars" class="primary">Speichern</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="acc-item" data-acc="prompt">
+      <button class="acc-head" type="button" aria-expanded="false" aria-controls="prompt-box">
+        <span class="acc-caret">▸</span> System-Prompt <span id="prompt-state" class="acc-meta mono">Standard</span>
+      </button>
+      <div id="prompt-box" class="acc-body" hidden>
+        <p class="hint">Dieser Text geht bei jedem Dokument als System-Prompt an die KI. Die Liste der Variablen und das Antwortformat ergänzt die App automatisch.</p>
+        <textarea id="prompt-text" class="prompt-text" rows="6" spellcheck="false" aria-label="System-Prompt"></textarea>
+        <div id="prompt-msg" class="msg"></div>
+        <div class="vars-foot">
+          <button id="prompt-reset" class="ghost">Auf Standard zurücksetzen</button>
+          <span class="spacer"></span>
+          <button id="prompt-cancel" class="ghost">Abbrechen</button>
+          <button id="prompt-save" class="primary">Speichern</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="acc-item" data-acc="upload">
+      <button class="acc-head" type="button" aria-expanded="true" aria-controls="upload-box">
+        <span class="acc-caret">▸</span> PDF hochladen
+      </button>
+      <div id="upload-box" class="acc-body">
+        <div class="toolbar">
+          <label class="method"><span class="mono">Methode</span>
+            <select id="method" aria-label="Extraktionsmethode">
+              <option value="auto">Automatisch</option>
+              <option value="ki">KI</option>
+              <option value="regex">Keine KI</option>
+            </select>
+          </label>
+        </div>
+        <label id="drop" class="drop">
+          <input id="file-input" type="file" accept="application/pdf,.pdf" multiple hidden>
+          <strong>PDF hochladen</strong>
+          <span>Dateien hierher ziehen oder klicken. Die interne KI-Infrastruktur liest jedes Dokument und füllt die Variablen. Bitte danach prüfen.</span>
+        </label>
+      </div>
+    </section>
+  </div>
+
+  <div class="results-head">
+    <div class="count"><strong id="doc-count">0</strong> Dokumente</div>
     <span class="spacer"></span>
     <button id="clear" class="secondary">Leeren</button>
     <button id="export" class="secondary" disabled>Excel exportieren</button>
   </div>
-
-  <div id="vars-box" class="vars-box" hidden>
-    <p class="hint">Diese Variablen sucht die KI in jedem PDF. Ein sprechender Name verbessert die Trefferqualität. Das Regex-Muster wird genutzt, wenn die KI nicht erreichbar ist oder „Nur Regex“ gewählt ist; mit einer Klammergruppe <code>( )</code> zählt nur deren Inhalt. Enter legt eine neue Zeile an.</p>
-    <div id="var-list"></div>
-    <button id="add-var" class="secondary">+ Variable hinzufügen</button>
-    <div id="var-msg" class="msg"></div>
-    <div class="vars-foot">
-      <button id="vars-cancel" class="ghost">Abbrechen</button>
-      <button id="save-vars" class="primary">Speichern</button>
-    </div>
-  </div>
-
-  <label id="drop" class="drop">
-    <input id="file-input" type="file" accept="application/pdf,.pdf" multiple hidden>
-    <strong>PDF hochladen</strong>
-    <span>Dateien hierher ziehen oder klicken. Die interne KI-Infrastruktur liest jedes Dokument und füllt die Variablen. Bitte danach prüfen.</span>
-  </label>
-
-  <div class="count"><strong id="doc-count">0</strong> Dokumente</div>
   <div class="table-wrap">
     <table class="results">
       <thead id="res-head"></thead>
@@ -93,6 +123,6 @@
 </main>
 
 
-<script src="app.js?v=1.6.0"></script>
+<script src="app.js?v=1.7.0"></script>
 </body>
 </html>

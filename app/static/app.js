@@ -61,15 +61,37 @@ $("add-var").onclick = () => {
   const inputs = $("var-list").querySelectorAll('input[data-k="name"]'); inputs[inputs.length - 1].focus();
 };
 
-function openPanel() {
-  draft = variables.map((v) => ({ ...v })); renderVars(); $("var-msg").textContent = "";
-  $("vars-box").hidden = false; $("vars-btn").setAttribute("aria-expanded", "true");
+// ---------- Aufklappbare Abschnitte ----------
+function setOpen(item, open) {
+  const head = item.querySelector(".acc-head"), body = item.querySelector(".acc-body");
+  head.setAttribute("aria-expanded", String(open)); body.hidden = !open;
+  if (open && item.dataset.acc === "vars") { draft = variables.map((v) => ({ ...v })); renderVars(); $("var-msg").textContent = ""; }
+  if (open && item.dataset.acc === "prompt") { $("prompt-text").value = systemPrompt.prompt; $("prompt-msg").textContent = ""; }
+  try { const st = JSON.parse(localStorage.getItem("acc") || "{}"); st[item.dataset.acc] = open; localStorage.setItem("acc", JSON.stringify(st)); } catch {}
 }
-function closePanel() {
-  $("vars-box").hidden = true; $("vars-btn").setAttribute("aria-expanded", "false");
-}
-$("vars-btn").onclick = () => ($("vars-box").hidden ? openPanel() : closePanel());
+const acc = (name) => document.querySelector(`.acc-item[data-acc="${name}"]`);
+document.querySelectorAll(".acc-item").forEach((item) => {
+  item.querySelector(".acc-head").onclick = () => setOpen(item, item.querySelector(".acc-body").hidden);
+});
+function openPanel() { setOpen(acc("vars"), true); }
+function closePanel() { setOpen(acc("vars"), false); }
 $("vars-cancel").onclick = closePanel;
+
+// ---------- System-Prompt ----------
+let systemPrompt = { prompt: "", default: "" };
+function renderPromptState() {
+  $("prompt-state").textContent = systemPrompt.prompt === systemPrompt.default ? "Standard" : "Angepasst";
+}
+async function savePrompt(text) {
+  const r = await fetch("api/system-prompt", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: text }) });
+  const body = await r.json();
+  if (!r.ok) { $("prompt-msg").innerHTML = `<span class="status-err">${esc(body.detail?.[0]?.msg || body.detail)}</span>`; return; }
+  systemPrompt = body; $("prompt-text").value = body.prompt; renderPromptState();
+  $("prompt-msg").innerHTML = '<span class="status-ok">Gespeichert.</span>';
+}
+$("prompt-save").onclick = () => savePrompt($("prompt-text").value);
+$("prompt-reset").onclick = () => savePrompt("");
+$("prompt-cancel").onclick = () => setOpen(acc("prompt"), false);
 
 $("save-vars").onclick = async () => {
   const clean = draft.filter((v) => v.name.trim());
@@ -84,7 +106,6 @@ const drop = $("drop");
 ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", (e) => handleFiles(e.dataTransfer.files));
-$("upload-btn").onclick = () => $("file-input").click();
 $("file-input").addEventListener("change", (e) => { handleFiles(e.target.files); e.target.value = ""; });
 
 async function handleFiles(fileList) {
@@ -201,5 +222,10 @@ applyTheme(document.documentElement.dataset.theme || "light");
 // ---------- Start ----------
 (async () => {
   variables = await (await fetch("api/variables")).json();
+  systemPrompt = await (await fetch("api/system-prompt")).json(); renderPromptState();
+  try {
+    const st = JSON.parse(localStorage.getItem("acc") || "{}");
+    Object.entries(st).forEach(([k, open]) => acc(k) && setOpen(acc(k), open));
+  } catch {}
   renderVars(); renderResults(); checkHealth();
 })();
