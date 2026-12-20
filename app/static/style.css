@@ -7,7 +7,7 @@
   --link:#2b6cd4; --input:#e8eef7; --input-focus:#ffffff;
   --notice-bg:#ffffff; --badge-bg:#1f5fbf; --badge-text:#ffffff;
   --overlay:rgba(15,31,56,.45); --shadow:0 0 40px rgba(15,31,56,.25);
-  --pattern:url("pattern-light.svg"); --glass:rgba(255,255,255,.97); --veil:rgba(238,242,248,.55);
+  --pattern:url("pattern-light.svg"); --glass:rgba(255,255,255,.97); --heading:#0b1f3d; --veil:rgba(238,242,248,.55);
   color-scheme: light;
 }
 :root[data-theme="dark"] {
@@ -18,7 +18,7 @@
   --link:#7fb4ff; --input:#132c55; --input-focus:#173462;
   --notice-bg:#0f2448; --badge-bg:#3b82e6; --badge-text:#ffffff;
   --overlay:rgba(2,8,20,.6); --shadow:0 0 40px rgba(0,0,0,.5);
-  --pattern:url("pattern-dark.svg"); --glass:rgba(12,30,62,.97); --veil:rgba(10,26,54,.5);
+  --pattern:url("pattern-dark.svg"); --glass:rgba(12,30,62,.97); --heading:#ffffff; --veil:rgba(10,26,54,.5);
   color-scheme: dark;
 }
 * { box-sizing:border-box; }
@@ -41,8 +41,10 @@ main.layout { display:grid; grid-template-columns:minmax(0, 1fr) minmax(380px, 4
   backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); box-shadow:0 2px 12px rgba(15,31,56,.12); }
 .work { display:flex; flex-direction:column; gap:16px; }
 .work > .notice { margin-bottom:0; }
-.page-head { grid-column:1 / -1; }
-.page-head .lead { margin-bottom:0; }
+/* Überschrift und Beschreibung direkt auf dem Hintergrund, wie bei hornet-ARC */
+.page-head { grid-column:1 / -1; padding:4px 0 0; }
+.page-head h1 { color:var(--heading); font-size:2.1rem; letter-spacing:-.01em; margin-bottom:10px; }
+.page-head .lead { margin-bottom:0; color:var(--muted); font-size:.92rem; line-height:1.6; }
 .work { min-width:0; }
 
 /* PDF-Ansicht rechts */
