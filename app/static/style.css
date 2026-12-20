@@ -7,7 +7,7 @@
   --link:#2b6cd4; --input:#e8eef7; --input-focus:#ffffff;
   --notice-bg:#ffffff; --badge-bg:#1f5fbf; --badge-text:#ffffff;
   --overlay:rgba(15,31,56,.45); --shadow:0 0 40px rgba(15,31,56,.25);
-  --pattern:url("pattern-light.svg"); --glass:rgba(255,255,255,.86);
+  --pattern:url("pattern-light.svg"); --glass:rgba(255,255,255,.97); --veil:rgba(238,242,248,.55);
   color-scheme: light;
 }
 :root[data-theme="dark"] {
@@ -18,12 +18,12 @@
   --link:#7fb4ff; --input:#132c55; --input-focus:#173462;
   --notice-bg:#0f2448; --badge-bg:#3b82e6; --badge-text:#ffffff;
   --overlay:rgba(2,8,20,.6); --shadow:0 0 40px rgba(0,0,0,.5);
-  --pattern:url("pattern-dark.svg"); --glass:rgba(10,26,54,.88);
+  --pattern:url("pattern-dark.svg"); --glass:rgba(12,30,62,.97); --veil:rgba(10,26,54,.5);
   color-scheme: dark;
 }
 * { box-sizing:border-box; }
 [hidden] { display:none !important; }
-body { margin:0; background:var(--bg) var(--pattern) repeat; background-size:320px 340px; color:var(--text); font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+body { margin:0; background:linear-gradient(var(--veil), var(--veil)), var(--pattern) repeat, var(--bg); background-size:320px 340px; color:var(--text); font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
 .mono { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
 
 /* Kopfzeile */
@@ -37,8 +37,8 @@ body { margin:0; background:var(--bg) var(--pattern) repeat; background-size:320
 
 main.layout { display:grid; grid-template-columns:minmax(0, 1fr) minmax(380px, 42%); gap:24px; padding:28px 32px 32px; align-items:start; }
 /* Halbtransparente Flächen grenzen Inhalte vom Muster ab */
-.glass { background:var(--glass); border:1px solid var(--line); border-radius:6px; padding:16px 20px;
-  backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); box-shadow:0 1px 3px rgba(15,31,56,.06); }
+.glass { background:var(--glass); border:1px solid var(--line); border-radius:8px; padding:18px 22px;
+  backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); box-shadow:0 2px 12px rgba(15,31,56,.12); }
 .work { display:flex; flex-direction:column; gap:16px; }
 .work > .notice { margin-bottom:0; }
 .page-head { grid-column:1 / -1; }
