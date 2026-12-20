@@ -45,6 +45,12 @@ async def read_upload(file: UploadFile) -> bytes:
 
 
 # ---------- Status ----------
+@app.get("/healthz")
+def healthz():
+    """Leichter Lebenszeichen-Check für Kubernetes (prüft weder Extractor noch KI)."""
+    return {"status": "ok"}
+
+
 @app.get("/api/health")
 async def health():
     return {"app": "ok", "version": app.version, "tracing": tracing.enabled(),

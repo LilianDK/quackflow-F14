@@ -2,16 +2,22 @@
 # Einmalig in GitHub unter Settings > Secrets and variables > Actions anlegen:
 #   DOCKERHUB_USERNAME  Docker-Hub-Benutzername
 #   DOCKERHUB_TOKEN     Docker-Hub-Zugriffstoken (Account Settings > Personal access tokens, Recht "Read & Write")
-# Läuft bei jedem Push auf main (Tag "latest") und bei Versions-Tags wie v1.1.0 (Tag "1.1.0").
+# Läuft bei jedem Push auf main (Tags "latest" und "sha-xxxxxxx") und bei Versions-Tags wie v1.1.0 (Tag "1.1.0").
+# Danach schreibt er Image-Namen und Tag in charts/quackflow-f14/values-prod.yaml -> Argo CD synct (GitOps).
 name: Docker Hub
 
 on:
   push:
     branches: [main]
     tags: ["v*"]
+    paths-ignore: ["charts/**", "argocd/**", "**.md"]
   pull_request:
     branches: [main]
+    paths-ignore: ["charts/**", "argocd/**", "**.md"]
   workflow_dispatch:
+
+permissions:
+  contents: write    # um den Image-Tag in values-prod.yaml zurückzuschreiben
 
 jobs:
   build:
@@ -39,7 +45,7 @@ jobs:
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=semver,pattern={{version}}
-            type=sha,prefix=
+            type=sha,prefix=sha-,format=short
 
       - name: Bauen und hochladen
         uses: docker/build-push-action@v6
@@ -49,3 +55,24 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}   # bei Pull Requests nur bauen
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+  # GitOps: neuen Tag in values-prod.yaml schreiben -> Argo CD synct automatisch
+  deploy:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Image-Tag in values-prod.yaml aktualisieren
+        env:
+          FILE: charts/quackflow-f14/values-prod.yaml
+          REPO: docker.io/${{ secrets.DOCKERHUB_USERNAME }}/quackflow-f14
+        run: |
+          export TAG="sha-${GITHUB_SHA::7}" APP="${REPO}-app" EXTRACTOR="${REPO}-extractor"
+          yq -i '.image.tag = strenv(TAG) | .image.app.repository = strenv(APP) | .image.extractor.repository = strenv(EXTRACTOR)' "$FILE"
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$FILE"
+          git diff --cached --quiet || git commit -m "deploy: quackflow-f14 ${TAG}"
+          git pull --rebase
+          git push

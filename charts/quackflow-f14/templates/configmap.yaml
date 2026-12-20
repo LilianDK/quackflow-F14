@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "quackflow.fullname" . }}-config
+  labels:
+    {{- include "quackflow.labels" (list . "app") | nindent 4 }}
+data:
+  EXTRACTOR_URL: "http://{{ include "quackflow.fullname" . }}-extractor:8001"
+  DATA_DIR: /data
+  MAX_UPLOAD_MB: {{ .Values.maxUploadMb | quote }}
+  LLM_BASE_URL: {{ .Values.llm.baseUrl | quote }}
+  LLM_MODEL: {{ .Values.llm.model | quote }}
+  LLM_TEMPERATURE: {{ .Values.llm.temperature | quote }}
+  LLM_TIMEOUT: {{ .Values.llm.timeout | quote }}
+  LLM_MAX_CHARS: {{ .Values.llm.maxChars | quote }}
+  LLM_JSON_MODE: {{ .Values.llm.jsonMode | quote }}
+  LLM_VERIFY_SSL: {{ .Values.llm.verifySsl | quote }}
+  {{- with .Values.langfuse.baseUrl }}
+  LANGFUSE_BASE_URL: {{ . | quote }}
+  {{- end }}
+  LANGFUSE_ENVIRONMENT: {{ .Values.langfuse.environment | quote }}
+  LANGFUSE_LOG_CONTENT: {{ .Values.langfuse.logContent | quote }}

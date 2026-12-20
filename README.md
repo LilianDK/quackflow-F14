@@ -129,6 +129,67 @@ DOCKERHUB_USER=<benutzer> docker compose push app extractor
 DOCKERHUB_USER=<benutzer> docker compose -f docker-compose.yml -f docker-compose.hub.yml up -d
 ```
 
+## Kubernetes mit Helm und Argo CD
+
+Der Chart liegt in [`charts/quackflow-f14`](charts/quackflow-f14), aufgebaut wie bei app-portal.
+
+```
+ push ──▶ GitHub (LilianDK/quackflow-F14)
+            │
+            ├─ docker-hub.yml: Images bauen ──▶ Docker Hub  <benutzer>/quackflow-f14-app|extractor:sha-xxxxxxx
+            │                  └─ schreibt Image-Namen und Tag in charts/quackflow-f14/values-prod.yaml (Commit)
+            │
+            ├─ chart.yml: helm lint/template mit values-prod.yaml
+            │
+            └─ charts/quackflow-f14  +  values-prod.yaml
+                  ▲
+                  └── Argo CD synct ──▶ Namespace quackflow-f14:
+                         HTTPRoute (Plattform) ─▶ Service ─▶ Deployment app ─▶ Service ─▶ Deployment extractor
+                                                                 └─ PVC data (Variablen, System-Prompt, KI-Verbindung)
+```
+
+* **Werte für den Cluster** stehen in [`values-prod.yaml`](charts/quackflow-f14/values-prod.yaml), vor allem
+  `llm.baseUrl` und `llm.model`. Die KI-Verbindung lässt sich danach auch in der Oberfläche ändern, das wird im Datenspeicher abgelegt.
+* **Image-Tag** setzt der Workflow nach jedem Build auf `main` automatisch. Rollback = Git-Revert.
+* **Datenspeicher:** ein PVC (`persistence.*`), deshalb läuft die App mit genau einem Pod. Das PVC bleibt erhalten, wenn die App gelöscht wird.
+* **Sicherheit:** Container laufen ohne Root-Rechte mit schreibgeschütztem Dateisystem (nur `/data` und `/tmp` beschreibbar).
+* **Zugriff von außen:** wie bei app-portal über die HTTPRoute der Plattform auf den Service `quackflow-f14` (Port 80).
+
+### Einrichtung in Argo CD (UI)
+
+| Feld | Wert |
+|---|---|
+| Application Name | `quackflow-f14` |
+| Project | `default` (bzw. dein Projekt) |
+| Sync Policy | Automatic, Prune Resources, Self Heal |
+| Sync Options | Auto-Create Namespace |
+| Repository URL | `https://github.com/LilianDK/quackflow-F14.git` |
+| Revision | `main` |
+| Path | `charts/quackflow-f14` |
+| Cluster URL | `https://kubernetes.default.svc` |
+| Namespace | `quackflow-f14` |
+| Helm → Values Files | `values-prod.yaml` |
+
+[`argocd/application.yaml`](argocd/application.yaml) ist dasselbe als YAML.
+
+### Geheime Werte (optional)
+
+API-Schlüssel für die KI und Langfuse-Keys gehören nicht ins öffentliche Repo. Bei Bedarf vor dem ersten Sync anlegen:
+
+```powershell
+kubectl create namespace quackflow-f14
+kubectl -n quackflow-f14 create secret generic quackflow-f14-secrets --from-literal=LLM_API_KEY=... --from-literal=LANGFUSE_PUBLIC_KEY=... --from-literal=LANGFUSE_SECRET_KEY=...
+```
+
+Fehlt das Secret, startet die App trotzdem, nur ohne diese Werte. Sind die Docker-Hub-Images privat, zusätzlich ein Pull-Secret anlegen und unter `imagePullSecrets` eintragen.
+
+### Lokal prüfen
+
+```bash
+helm lint charts/quackflow-f14 -f charts/quackflow-f14/values-prod.yaml --strict
+helm template quackflow-f14 charts/quackflow-f14 -f charts/quackflow-f14/values-prod.yaml
+```
+
 ## Aussehen anpassen
 
 Alle Stellschrauben für das Aussehen stehen in **`app/static/css/theme.css`**. Die übrigen CSS-Dateien verwenden nur diese Variablen, man muss sie also nicht anfassen.
@@ -170,6 +231,7 @@ app/                      Haupt-API und Oberfläche
     js/main.js            Einstieg, lädt die übrigen Module
     js/*.js               je Bereich ein Modul (variables, prompt, upload, results, viewer …)
 extractor/                Microservice: PDF-Text auslesen und Fundstellen markieren
+charts/quackflow-f14/     Helm-Chart für Kubernetes (Argo CD: argocd/application.yaml)
 ```
 
 ## Lizenz
