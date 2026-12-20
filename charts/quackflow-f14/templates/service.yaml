@@ -1,0 +1,29 @@
+# Weboberfläche: auf diesen Service zeigt die HTTPRoute der Plattform
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "quackflow.fullname" . }}
+  labels:
+    {{- include "quackflow.labels" (list . "app") | nindent 4 }}
+spec:
+  selector:
+    {{- include "quackflow.selectorLabels" (list . "app") | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http
+---
+# Extractor: nur intern, wird von der App aufgerufen
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "quackflow.fullname" . }}-extractor
+  labels:
+    {{- include "quackflow.labels" (list . "extractor") | nindent 4 }}
+spec:
+  selector:
+    {{- include "quackflow.selectorLabels" (list . "extractor") | nindent 4 }}
+  ports:
+    - name: http
+      port: 8001
+      targetPort: http

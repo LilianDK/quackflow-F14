@@ -1,0 +1,59 @@
+# Standardwerte. Im Cluster werden sie durch values-prod.yaml überschrieben.
+
+image:
+  # Docker Hub: <benutzer>/quackflow-f14-app bzw. -extractor. Wird vom CI-Workflow in values-prod.yaml gesetzt.
+  app:
+    repository: docker.io/quackflow/quackflow-f14-app
+  extractor:
+    repository: docker.io/quackflow/quackflow-f14-extractor
+  tag: latest
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+# Verbindung zur KI (OpenAI-kompatibel, z. B. Ollama oder vLLM im Cluster).
+# Kann später in der Oberfläche unter „KI-Verbindung“ geändert werden; das gilt dann vorrangig.
+llm:
+  baseUrl: http://ollama.ollama.svc.cluster.local:11434/v1
+  model: gemma4
+  temperature: "0"
+  timeout: "300"
+  maxChars: "60000"
+  jsonMode: "true"
+  verifySsl: "true"
+
+# Langfuse-Tracing (optional). Die Keys kommen aus dem Secret unten.
+langfuse:
+  baseUrl: ""
+  environment: default
+  logContent: "true"
+
+# Optionales Secret mit LLM_API_KEY, LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY.
+# Wird von Hand angelegt (README), weil das Repo öffentlich ist. Fehlt es, läuft die App ohne diese Werte.
+existingSecret: quackflow-f14-secrets
+
+maxUploadMb: "50"
+
+# Variablen, System-Prompt und KI-Verbindung werden dauerhaft gespeichert.
+persistence:
+  enabled: true
+  size: 1Gi
+  storageClass: ""        # leer = Standard-StorageClass des Clusters
+  accessMode: ReadWriteOnce
+
+# Externer Zugriff läuft über HTTPRoute/ListenerSet der Plattform (Gateway API),
+# die auf den Service der App zeigt.
+service:
+  port: 80
+
+resources:
+  app:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 512Mi }
+  extractor:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 1Gi }   # große PDFs brauchen beim Auslesen viel Speicher
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
