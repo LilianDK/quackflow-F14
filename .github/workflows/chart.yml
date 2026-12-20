@@ -14,6 +14,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: azure/setup-helm@v4
       - name: helm lint
-        run: helm lint charts/quackflow-f14 -f charts/quackflow-f14/values-prod.yaml --strict
+        run: helm lint charts/quackflowf14 -f charts/quackflowf14/values-prod.yaml --strict
       - name: helm template
-        run: helm template quackflow-f14 charts/quackflow-f14 -f charts/quackflow-f14/values-prod.yaml > /dev/null
+        run: helm template quackflowf14 charts/quackflowf14 -f charts/quackflowf14/values-prod.yaml > /dev/null
