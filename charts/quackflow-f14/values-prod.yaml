@@ -5,11 +5,10 @@
 
 image:
   app:
-    repository: docker.io/quackflow/quackflow-f14-app
+    repository: docker.io/schiggyldk/quackflow-f14-app
   extractor:
-    repository: docker.io/quackflow/quackflow-f14-extractor
-  tag: latest
-
+    repository: docker.io/schiggyldk/quackflow-f14-extractor
+  tag: sha-8a14467
 llm:
   baseUrl: http://ollama.ollama.svc.cluster.local:11434/v1
   model: gemma4
