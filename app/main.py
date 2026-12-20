@@ -1,5 +1,7 @@
 """Haupt-API: Web-Oberfläche, Variablenverwaltung, Orchestrierung (Extractor -> LLM) und Excel-Export."""
 import base64
+import io
+import zipfile
 import re
 import json
 from datetime import datetime
@@ -137,6 +139,52 @@ def put_system_prompt(body: SystemPrompt):
     SYSTEM_PROMPT_FILE.parent.mkdir(parents=True, exist_ok=True)
     SYSTEM_PROMPT_FILE.write_text(body.prompt.strip(), encoding="utf-8")
     return {"prompt": load_system_prompt(), "default": DEFAULT_SYSTEM_PROMPT}
+
+
+MAX_ZIP_PDFS = 500
+
+
+@app.post("/api/unzip")
+async def unzip(file: UploadFile = File(...)):
+    """ZIP-Archiv öffnen und alle enthaltenen PDFs zurückgeben (auch aus Unterordnern und verschachtelten ZIPs)."""
+    data = await file.read()
+    limit = config.MAX_UPLOAD_MB * 1024 * 1024
+    if len(data) > limit:
+        raise HTTPException(413, f"Datei größer als {config.MAX_UPLOAD_MB} MB.")
+    pdfs, skipped = [], []
+
+    def walk(blob: bytes, prefix: str, depth: int):
+        try:
+            zf = zipfile.ZipFile(io.BytesIO(blob))
+        except zipfile.BadZipFile:
+            raise HTTPException(400, f"{prefix or file.filename} ist kein gültiges ZIP-Archiv.")
+        for info in zf.infolist():
+            name = info.filename
+            if info.is_dir() or name.startswith("__MACOSX/") or Path(name).name.startswith("._"):
+                continue
+            lower = name.lower()
+            if not (lower.endswith(".pdf") or (lower.endswith(".zip") and depth < 2)):
+                continue
+            if info.file_size > limit:  # Schutz vor übergroßen bzw. präparierten Archiven
+                skipped.append(f"{prefix}{name} (größer als {config.MAX_UPLOAD_MB} MB)")
+                continue
+            if len(pdfs) >= MAX_ZIP_PDFS:
+                skipped.append(f"{prefix}{name} (mehr als {MAX_ZIP_PDFS} PDFs)")
+                continue
+            try:
+                content = zf.read(info)
+            except RuntimeError:  # verschlüsselt
+                skipped.append(f"{prefix}{name} (passwortgeschützt)")
+                continue
+            if lower.endswith(".zip"):
+                walk(content, f"{prefix}{name}/", depth + 1)
+            elif content[:5] == b"%PDF-":
+                pdfs.append({"filename": f"{prefix}{name}", "pdf_base64": base64.b64encode(content).decode()})
+            else:
+                skipped.append(f"{prefix}{name} (kein PDF)")
+
+    walk(data, "", 0)
+    return {"files": pdfs, "skipped": skipped}
 
 
 @app.post("/api/process")

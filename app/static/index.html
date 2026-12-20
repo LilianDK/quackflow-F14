@@ -13,7 +13,7 @@
       document.documentElement.dataset.theme = t;
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=1.9.2">
+  <link rel="stylesheet" href="style.css?v=1.10.0">
 </head>
 <body>
 <header class="topbar">
@@ -84,10 +84,11 @@
       </button>
       <div id="upload-box" class="acc-body">
         <label id="drop" class="drop">
-          <input id="file-input" type="file" accept="application/pdf,.pdf" multiple hidden>
+          <input id="file-input" type="file" accept="application/pdf,.pdf,application/zip,.zip" multiple hidden>
           <strong>PDF hochladen</strong>
-          <span>Dateien hierher ziehen oder klicken. Die interne KI-Infrastruktur liest jedes Dokument und füllt die Variablen. Bitte danach prüfen.</span>
+          <span>Eine oder mehrere PDFs oder ZIP-Archive hierher ziehen oder klicken. PDFs in ZIP-Archiven werden automatisch entpackt. Die interne KI-Infrastruktur liest jedes Dokument und füllt die Variablen. Bitte danach prüfen.</span>
         </label>
+        <p id="upload-msg" class="upload-msg" hidden></p>
       </div>
     </section>
   </div>
@@ -126,6 +127,6 @@
 </main>
 
 
-<script src="app.js?v=1.9.2"></script>
+<script src="app.js?v=1.10.0"></script>
 </body>
 </html>

@@ -109,10 +109,43 @@ const drop = $("drop");
 drop.addEventListener("drop", (e) => handleFiles(e.dataTransfer.files));
 $("file-input").addEventListener("change", (e) => { handleFiles(e.target.files); e.target.value = ""; });
 
+async function unzipFile(zip) {
+  // ZIP auf dem Server öffnen und die enthaltenen PDFs als Dateien zurückgeben
+  const fd = new FormData(); fd.append("file", zip);
+  const r = await fetch("api/unzip", { method: "POST", body: fd });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.detail || `Fehler ${r.status}`);
+  const files = data.files.map((f) => new File([Uint8Array.from(atob(f.pdf_base64), (c) => c.charCodeAt(0))],
+    `${zip.name}/${f.filename}`, { type: "application/pdf" }));
+  return { files, skipped: data.skipped || [] };
+}
+
+function setUploadMsg(html) { const el = $("upload-msg"); el.innerHTML = html; el.hidden = !html; }
+
 async function handleFiles(fileList) {
-  const files = [...fileList].filter((f) => f.name.toLowerCase().endsWith(".pdf"));
-  if (!files.length) return;
+  const all = [...fileList];
+  const isPdf = (f) => f.name.toLowerCase().endsWith(".pdf");
+  const isZip = (f) => f.name.toLowerCase().endsWith(".zip");
+  if (!all.some((f) => isPdf(f) || isZip(f))) {
+    if (all.length) setUploadMsg('<span class="status-err">Bitte PDF-Dateien oder ein ZIP-Archiv mit PDFs auswählen.</span>');
+    return;
+  }
   if (!variables.length) { openPanel(); $("var-msg").innerHTML = '<span class="status-err">Bitte zuerst mindestens eine Variable definieren.</span>'; return; }
+  const files = all.filter(isPdf);
+  const notes = [];
+  for (const zip of all.filter(isZip)) {
+    setUploadMsg(`${esc(zip.name)} wird entpackt …`);
+    try {
+      const { files: inner, skipped } = await unzipFile(zip);
+      files.push(...inner);
+      notes.push(`${esc(zip.name)}: ${inner.length} PDF${inner.length === 1 ? "" : "s"} gefunden`
+        + (skipped.length ? `, übersprungen: ${skipped.map(esc).join(", ")}` : ""));
+    } catch (err) {
+      notes.push(`<span class="status-err">${esc(zip.name)}: ${esc(err.message)}</span>`);
+    }
+  }
+  setUploadMsg(notes.join("<br>"));
+  if (!files.length) return;
   const entries = files.map((f) => {
     const r = { id: `qf-${String(++seq).padStart(4, "0")}`, filename: f.name, file: f, values: null, error: null, running: true,
       url: URL.createObjectURL(f) };

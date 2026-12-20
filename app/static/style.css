@@ -174,3 +174,4 @@ td.file .sub { color:var(--link); font-size:.78rem; }
   .topbar { padding:0 16px; } main.layout { padding:20px 16px 40px; }
   .field-row { grid-template-columns:1fr; }
 }
+.upload-msg { margin:10px 0 0; font-size:.85rem; color:var(--muted); }
