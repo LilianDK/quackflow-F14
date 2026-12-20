@@ -7,6 +7,8 @@ from llm import coerce
 DEFAULT_PATTERNS = {
     "date": r"\b(\d{1,2}\.\d{1,2}\.\d{2,4}|\d{4}-\d{2}-\d{2})\b",
 }
+# Für Variablen mit "IBAN" im Namen, wenn kein eigenes Muster hinterlegt ist
+IBAN_PATTERN = r"\b([A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?)\b"
 
 
 def compile_pattern(pattern: str):
@@ -18,6 +20,8 @@ def extract_with_regex(text: str, variables: list[dict]) -> tuple[dict, dict]:
     values, quotes = {}, {}
     for v in variables:
         pattern = (v.get("regex") or "").strip() or DEFAULT_PATTERNS.get(v.get("type", "text"))
+        if not pattern and "iban" in v["name"].lower():
+            pattern = IBAN_PATTERN
         values[v["name"]], quotes[v["name"]] = None, None
         if not pattern:
             continue

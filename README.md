@@ -24,7 +24,7 @@ Dann http://localhost:8765 öffnen. Oben rechts zeigt die Seite, ob Extractor un
 
 ## Bedienung
 
-1. **Variablen definieren**: Name, Beschreibung (Anweisung ans LLM) und Typ (Text, Zahl, Datum, Ja/Nein).
+1. **Variablen definieren**: Name, Beschreibung (Anweisung ans LLM) und Typ (Text, Alphanumerisch, Zahl, Datum, Ja/Nein).
    Die Definition wird in `data/variables.json` gespeichert.
 2. **PDFs hochladen**: per Drag & Drop, auch mehrere. Sie werden nacheinander verarbeitet.
 3. **Prüfen**: Rechts wird das PDF angezeigt. Die erkannten Werte sind darin orange markiert, in der Tabelle haben diese Zellen einen orangen Rand.
@@ -67,7 +67,7 @@ pip install -r extractor/requirements.txt -r app/requirements.txt
 
 Pro Variable kann ein regulärer Ausdruck hinterlegt werden (Groß-/Kleinschreibung egal). Enthält er eine Klammergruppe, gilt
 nur deren Inhalt als Wert, z. B. `Rechnungsnummer:\s*(\S+)`. Datums-Variablen ohne eigenes Muster nehmen das erste Datum im
-Dokument. Variablen ohne Muster bleiben im Regex-Modus leer.
+Dokument, Variablen mit „IBAN“ im Namen die erste IBAN. Variablen ohne Muster bleiben im Regex-Modus leer.
 
 ## Tracing mit Langfuse
 

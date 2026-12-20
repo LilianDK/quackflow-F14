@@ -37,7 +37,7 @@ DEFAULT_VARIABLES = [
 class Variable(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     description: str = ""
-    type: Literal["text", "number", "date", "boolean"] = "text"
+    type: Literal["text", "number", "date", "boolean", "alnum"] = "text"
     regex: str = ""
 
     @field_validator("regex")

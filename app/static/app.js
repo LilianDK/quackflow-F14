@@ -1,4 +1,4 @@
-const TYPES = { text: "Text", number: "Zahl", date: "Datum", boolean: "Ja/Nein" };
+const TYPES = { text: "Text", alnum: "Alphanumerisch", number: "Zahl", date: "Datum", boolean: "Ja/Nein" };
 let variables = [];   // gespeicherter Stand
 let draft = [];       // Bearbeitungsstand im Panel
 let results = [];
@@ -40,11 +40,12 @@ function renderVars() {
       <input data-i="${i}" data-k="name" value="${esc(v.name)}" placeholder="z. B. Rechnungsnummer" aria-label="Name der Variable ${i + 1}">
       <select data-i="${i}" data-k="type" aria-label="Typ der Variable ${i + 1}">${Object.entries(TYPES).map(([k, l]) =>
         `<option value="${k}" ${v.type === k ? "selected" : ""}>${l}</option>`).join("")}</select>
-      <input class="mono" data-i="${i}" data-k="regex" value="${esc(v.regex || "")}" placeholder="${v.type === "date" ? "Standard: erstes Datum" : "z. B. Rechnungsnr\\.?:\\s*(\\S+)"}" aria-label="Regex der Variable ${i + 1}">
+      <input class="mono" data-i="${i}" data-k="regex" value="${esc(v.regex || "")}" placeholder="${v.type === "date" ? "Standard: erstes Datum" : /iban/i.test(v.name) ? "Standard: erste IBAN" : "z. B. Rechnungsnr\\.?:\\s*(\\S+)"}" aria-label="Regex der Variable ${i + 1}">
       <button class="icon" data-del="${i}" title="Entfernen" aria-label="Variable ${i + 1} entfernen">✕</button>
     </div>`).join("")}` : '<p class="hint">Noch keine Variablen. Lege mit „+ Variable hinzufügen“ die erste an.</p>';
 }
 
+$("var-list").addEventListener("change", (e) => { if (e.target.dataset.k === "type") renderVars(); });
 $("var-list").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && e.target.dataset.k === "name") { e.preventDefault(); $("add-var").click(); }
 });

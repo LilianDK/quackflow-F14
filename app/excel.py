@@ -39,6 +39,10 @@ def build_workbook(variables: list[dict], results: list[dict]) -> bytes:
             for cell in ws.iter_cols(min_col=idx, max_col=idx, min_row=2):
                 for c in cell:
                     c.number_format = "DD.MM.YYYY"
+        if v.get("type") == "alnum":  # als Text, damit Excel nichts in Zahlen umwandelt
+            for cell in ws.iter_cols(min_col=idx, max_col=idx, min_row=2):
+                for c in cell:
+                    c.number_format = "@"
 
     for col in range(1, len(headers) + 1):
         letter = get_column_letter(col)

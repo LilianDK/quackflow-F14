@@ -13,6 +13,7 @@ TYPE_HINTS = {
     "number": "Zahl (Punkt als Dezimaltrenner, ohne Tausendertrennzeichen und ohne Einheit)",
     "date": "Datum im Format JJJJ-MM-TT",
     "boolean": "true oder false",
+    "alnum": "Zeichenfolge aus Buchstaben und Ziffern (z. B. IBAN, Rechnungs- oder Kundennummer), genau wie im Dokument",
 }
 
 
@@ -74,6 +75,9 @@ def coerce(value, vtype: str):
             if isinstance(value, bool):
                 return value
             return str(value).strip().lower() in ("true", "ja", "yes", "1", "wahr")
+        if vtype == "alnum":
+            # Leerzeichen entfernen und groß schreiben: "de89 3704 0044" -> "DE8937040044"
+            return "".join(str(value).split()).upper()
         if vtype == "date":
             s = str(value).strip()
             for fmt in ("%Y-%m-%d", "%d.%m.%Y", "%d.%m.%y", "%d/%m/%Y"):
