@@ -143,6 +143,7 @@ td.file .sub { color:var(--link); font-size:.78rem; }
 .var-row input::placeholder { color:var(--muted); opacity:.7; }
 .var-row input.mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size:.82rem; }
 .hint code { font-family: ui-monospace, Menlo, Consolas, monospace; }
+.method-box { padding:12px 20px; }
 .method { display:inline-flex; align-items:center; gap:8px; font-size:.85rem; }
 .method .mono { font-size:.7rem; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
 .method select { font:inherit; font-size:.88rem; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:4px; padding:7px 8px; }

@@ -13,7 +13,7 @@
       document.documentElement.dataset.theme = t;
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=1.9.1">
+  <link rel="stylesheet" href="style.css?v=1.9.2">
 </head>
 <body>
 <header class="topbar">
@@ -33,6 +33,16 @@
 <section class="work">
 
   <div id="health" class="notice">Status wird geprüft …</div>
+
+  <div class="method-box glass">
+    <label class="method"><span class="mono">Methode</span>
+      <select id="method" aria-label="Extraktionsmethode">
+        <option value="auto">Automatisch</option>
+        <option value="ki">KI</option>
+        <option value="regex">Keine KI</option>
+      </select>
+    </label>
+  </div>
 
   <div class="acc glass">
     <section class="acc-item" data-acc="vars">
@@ -73,15 +83,6 @@
         <span class="acc-caret">▸</span> PDF hochladen
       </button>
       <div id="upload-box" class="acc-body">
-        <div class="toolbar">
-          <label class="method"><span class="mono">Methode</span>
-            <select id="method" aria-label="Extraktionsmethode">
-              <option value="auto">Automatisch</option>
-              <option value="ki">KI</option>
-              <option value="regex">Keine KI</option>
-            </select>
-          </label>
-        </div>
         <label id="drop" class="drop">
           <input id="file-input" type="file" accept="application/pdf,.pdf" multiple hidden>
           <strong>PDF hochladen</strong>
@@ -125,6 +126,6 @@
 </main>
 
 
-<script src="app.js?v=1.9.1"></script>
+<script src="app.js?v=1.9.2"></script>
 </body>
 </html>
