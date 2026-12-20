@@ -13,7 +13,7 @@
       document.documentElement.dataset.theme = t;
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=1.2.0">
+  <link rel="stylesheet" href="style.css?v=1.3.0">
 </head>
 <body>
 <header class="topbar">
@@ -25,19 +25,33 @@
 </header>
 
 <main class="layout">
-<section class="work">
+<div class="page-head">
   <h1>PDF-Extraktion</h1>
   <p class="lead">quackflow-F14 liest PDF-Dokumente aus. Der Text wird extrahiert und an das interne LLM übergeben, das die
     definierten Variablen herausliest. Die Ergebnisse lassen sich prüfen und als Excel exportieren. Es werden keine Daten an eine Public Cloud übertragen.</p>
+</div>
+<section class="work">
 
   <div id="health" class="notice">Status wird geprüft …</div>
 
   <div class="toolbar">
     <button id="upload-btn" class="primary">+ PDFs hochladen</button>
-    <button id="vars-btn" class="secondary">Variablen verwalten <span id="var-count" class="badge">0</span></button>
+    <button id="vars-btn" class="secondary" aria-expanded="false" aria-controls="vars-box">Variablen verwalten <span id="var-count" class="badge">0</span> <span id="vars-caret" class="caret">▾</span></button>
     <span class="spacer"></span>
     <button id="clear" class="secondary">Leeren</button>
     <button id="export" class="secondary" disabled>Excel exportieren</button>
+  </div>
+
+  <div id="vars-box" class="vars-box" hidden>
+    <div class="notice">Diese Felder sucht das LLM in jedem PDF. Eine präzise Beschreibung verbessert die Trefferqualität.</div>
+    <p class="hint">Mit <span class="req">*</span> markierte Felder sind Pflicht.</p>
+    <div id="var-list"></div>
+    <button id="add-var" class="secondary">+ Variable hinzufügen</button>
+    <div id="var-msg" class="msg"></div>
+    <div class="vars-foot">
+      <button id="vars-cancel" class="ghost">Abbrechen</button>
+      <button id="save-vars" class="primary">Speichern</button>
+    </div>
   </div>
 
   <label id="drop" class="drop">
@@ -71,25 +85,7 @@
 </aside>
 </main>
 
-<!-- Seitenpanel: Variablen -->
-<div id="overlay" class="overlay" hidden></div>
-<aside id="panel" class="panel" aria-hidden="true" aria-labelledby="panel-title">
-  <div class="panel-head">
-    <h2 id="panel-title">Variablen verwalten</h2>
-    <button id="panel-close" class="icon" aria-label="Schließen">✕</button>
-  </div>
-  <div class="panel-body">
-    <div class="notice">Diese Felder sucht das LLM in jedem PDF. Eine präzise Beschreibung verbessert die Trefferqualität.</div>
-    <p class="hint">Mit <span class="req">*</span> markierte Felder sind Pflicht.</p>
-    <div id="var-list"></div>
-    <button id="add-var" class="secondary">+ Variable hinzufügen</button>
-    <div id="var-msg" class="msg"></div>
-  </div>
-  <div class="panel-foot">
-    <button id="panel-cancel" class="ghost">Abbrechen</button>
-    <button id="save-vars" class="primary">Speichern</button>
-  </div>
-</aside>
-<script src="app.js?v=1.2.0"></script>
+
+<script src="app.js?v=1.3.0"></script>
 </body>
 </html>

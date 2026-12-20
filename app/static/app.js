@@ -14,6 +14,12 @@ async function checkHealth() {
   try {
     const h = await (await fetch("api/health")).json();
     if (h.version) $("version").textContent = "v" + h.version;
+    if (h.llm === "model_missing") {
+      box.className = "notice warn";
+      box.innerHTML = `Das Modell <code>${esc(h.llm_model)}</code> fehlt im LLM-Server. Bitte einmal <code>ollama pull ${esc(h.llm_model)}</code> ausführen`
+        + ` oder in der <code>.env</code> bei <code>LLM_MODEL</code> ein vorhandenes Modell eintragen. Verfügbar: ${(h.llm_models || []).map((m) => `<code>${esc(m)}</code>`).join(", ") || "keine"}.`;
+      return;
+    }
     const ok = h.extractor === "ok" && h.llm === "ok";
     const tracing = h.tracing ? " · Tracing: Langfuse" : "";
     box.className = "notice" + (ok ? "" : " warn");
@@ -57,16 +63,13 @@ $("add-var").onclick = () => {
 
 function openPanel() {
   draft = variables.map((v) => ({ ...v })); renderVars(); $("var-msg").textContent = "";
-  $("overlay").hidden = false; $("panel").classList.add("open"); $("panel").setAttribute("aria-hidden", "false");
+  $("vars-box").hidden = false; $("vars-btn").setAttribute("aria-expanded", "true");
 }
 function closePanel() {
-  $("overlay").hidden = true; $("panel").classList.remove("open"); $("panel").setAttribute("aria-hidden", "true");
+  $("vars-box").hidden = true; $("vars-btn").setAttribute("aria-expanded", "false");
 }
-$("vars-btn").onclick = openPanel;
-$("panel-close").onclick = closePanel;
-$("panel-cancel").onclick = closePanel;
-$("overlay").onclick = closePanel;
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePanel(); });
+$("vars-btn").onclick = () => ($("vars-box").hidden ? openPanel() : closePanel());
+$("vars-cancel").onclick = closePanel;
 
 $("save-vars").onclick = async () => {
   const clean = draft.filter((v) => v.name.trim());

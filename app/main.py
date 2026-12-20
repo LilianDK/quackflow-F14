@@ -66,7 +66,17 @@ async def health():
     async with httpx.AsyncClient(timeout=5, verify=config.LLM_VERIFY_SSL) as client:
         try:
             r = await client.get(f"{config.LLM_BASE_URL}/models", headers=headers)
-            status["llm"] = "ok" if r.status_code == 200 else f"Fehler {r.status_code}"
+            if r.status_code != 200:
+                status["llm"] = f"Fehler {r.status_code}"
+            else:
+                models = [m.get("id") for m in r.json().get("data", []) if m.get("id")]
+                status["llm_models"] = models
+                # Ollama: "gemma4" entspricht "gemma4:latest"
+                wanted = {config.LLM_MODEL, f"{config.LLM_MODEL}:latest"}
+                if not models or wanted & set(models):
+                    status["llm"] = "ok"
+                else:
+                    status["llm"] = "model_missing"
         except httpx.HTTPError as exc:
             status["llm"] = f"nicht erreichbar ({exc.__class__.__name__})"
     return status
