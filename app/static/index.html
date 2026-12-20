@@ -13,13 +13,17 @@
       document.documentElement.dataset.theme = t;
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=1.10.1">
+  <!-- Aussehen anpassen: css/theme.css (Schrift, Abstände, Ecken, Farben) -->
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
 </head>
 <body>
 <header class="topbar">
   <div class="brand">
     <span class="brand-name">quackflow-F14</span>
-    <span id="version" class="version mono">v1.0.0</span>
+    <span id="version" class="version">v1.0.0</span>
   </div>
   <button id="theme-toggle" class="ghost" type="button" aria-label="Farbmodus wechseln"></button>
 </header>
@@ -39,9 +43,9 @@
 
   <div id="health" class="notice">Status wird geprüft …</div>
 
-  <div class="method-box glass">
-    <label class="method"><span class="mono">Methode</span>
-      <select id="method" aria-label="Extraktionsmethode">
+  <div class="panel compact">
+    <label class="method"><span class="label">Methode</span>
+      <select id="method" class="select" aria-label="Extraktionsmethode">
         <option value="auto">Automatisch</option>
         <option value="ki">KI</option>
         <option value="regex">Keine KI</option>
@@ -49,7 +53,7 @@
     </label>
   </div>
 
-  <div class="acc glass">
+  <div class="acc panel">
     <section class="acc-item" data-acc="vars">
       <button class="acc-head" type="button" aria-expanded="false" aria-controls="vars-box">
         <span class="acc-caret">▸</span> Variablen verwalten <span id="var-count" class="badge">0</span>
@@ -59,7 +63,7 @@
         <div id="var-list"></div>
         <button id="add-var" class="secondary">+ Variable hinzufügen</button>
         <div id="var-msg" class="msg"></div>
-        <div class="vars-foot">
+        <div class="panel-foot">
           <button id="vars-cancel" class="ghost">Abbrechen</button>
           <button id="save-vars" class="primary">Speichern</button>
         </div>
@@ -68,13 +72,13 @@
 
     <section class="acc-item" data-acc="prompt">
       <button class="acc-head" type="button" aria-expanded="false" aria-controls="prompt-box">
-        <span class="acc-caret">▸</span> System-Prompt <span id="prompt-state" class="acc-meta mono">Standard</span>
+        <span class="acc-caret">▸</span> System-Prompt <span id="prompt-state" class="acc-meta label">Standard</span>
       </button>
       <div id="prompt-box" class="acc-body" hidden>
         <p class="hint">Dieser Text geht bei jedem Dokument als System-Prompt an die KI. Die Liste der Variablen und das Antwortformat ergänzt die App automatisch.</p>
-        <textarea id="prompt-text" class="prompt-text" rows="6" spellcheck="false" aria-label="System-Prompt"></textarea>
+        <textarea id="prompt-text" class="input mono prompt-text" rows="6" spellcheck="false" aria-label="System-Prompt"></textarea>
         <div id="prompt-msg" class="msg"></div>
-        <div class="vars-foot">
+        <div class="panel-foot">
           <button id="prompt-reset" class="ghost">Auf Standard zurücksetzen</button>
           <span class="spacer"></span>
           <button id="prompt-cancel" class="ghost">Abbrechen</button>
@@ -98,14 +102,14 @@
     </section>
   </div>
 
-  <div class="results glass">
+  <div class="panel">
   <div class="results-head">
     <div class="count"><strong id="doc-count">0</strong> Dokumente</div>
     <span class="spacer"></span>
     <button id="clear" class="secondary">Leeren</button>
     <button id="export" class="secondary" disabled>Excel exportieren</button>
   </div>
-  <div class="table-wrap">
+  <div id="table-wrap" class="table-wrap">
     <table class="results">
       <thead id="res-head"></thead>
       <tbody id="res-rows"></tbody>
@@ -118,7 +122,7 @@
 <!-- PDF-Ansicht rechts -->
 <aside class="viewer" aria-label="PDF-Ansicht">
   <div class="viewer-head">
-    <span class="section-label-inline">Dokument</span>
+    <span class="label">Dokument</span>
     <span id="viewer-title" class="viewer-title">–</span>
     <span class="legend"><i></i>erkannte Werte</span>
     <span id="viewer-id" class="mono viewer-id"></span>
@@ -132,6 +136,6 @@
 </main>
 
 
-<script src="app.js?v=1.10.1"></script>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>

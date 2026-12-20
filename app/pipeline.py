@@ -1,0 +1,64 @@
+"""Verarbeitung eines PDFs: Text auslesen -> Werte finden (KI oder Regex) -> Fundstellen markieren."""
+import base64
+
+import httpx
+
+import extractor_client
+import llm
+import storage
+import tracing
+from regex_extract import extract_with_regex
+
+
+async def process_pdf(filename: str, data: bytes, method: str, variables: list[dict]) -> dict:
+    """method: "ki" = nur KI, "regex" = nur reguläre Ausdrücke, "auto" = KI, bei Ausfall Regex."""
+    result = {"filename": filename, "values": None, "error": None, "page_count": None,
+              "method": None, "note": None, "found": []}
+
+    # 1) Text auslesen
+    with tracing.observe("pdf-extract", input={"filename": filename, "bytes": len(data)}) as span:
+        try:
+            extracted = await extractor_client.extract_text(filename, data)
+        except extractor_client.ExtractorError as exc:
+            span.update(level="ERROR", status_message=str(exc))
+            result["error"] = str(exc)
+            return result
+        span.update(output={"page_count": extracted["page_count"], "char_count": extracted["char_count"]})
+    result["page_count"] = extracted["page_count"]
+    if extracted["char_count"] == 0:
+        result["error"] = "Kein Text im PDF gefunden (evtl. eingescanntes Dokument ohne Textebene)."
+        return result
+
+    # 2) Werte finden
+    text = extracted["text"]
+    quotes: dict = {}
+    ki_error = None
+    if method in ("ki", "auto"):
+        try:
+            result["values"], quotes = await llm.extract_variables(text, variables, storage.load_system_prompt())
+            result["method"] = "ki"
+        except (httpx.HTTPError, ValueError, KeyError) as exc:  # Netzwerk-, HTTP- oder JSON-Fehler der KI
+            ki_error = llm.error_text(exc)
+        if ki_error and method == "ki":
+            result["error"] = ki_error
+            return result
+    if method == "regex" or ki_error:
+        with tracing.observe("regex-extract", input={"variables": [v["name"] for v in variables]}) as span:
+            result["values"], quotes = extract_with_regex(text, variables)
+            span.update(output=tracing.content(result["values"]))
+        result["method"] = "regex"
+        if ki_error:
+            result["note"] = f"{ki_error}. Ersatzweise per Regex ausgelesen."
+
+    # 3) Fundstellen im PDF orange markieren (optional: ohne Markierung bleibt das Ergebnis gültig)
+    items = [{"name": v["name"], "quote": quotes.get(v["name"]), "value": result["values"].get(v["name"])}
+             for v in variables if result["values"].get(v["name"]) is not None]
+    if items:
+        with tracing.observe("pdf-highlight", input={"variables": [i["name"] for i in items]}) as span:
+            try:
+                pdf, result["found"] = await extractor_client.highlight(filename, data, items)
+                result["pdf_base64"] = base64.b64encode(pdf).decode()
+                span.update(output={"found": result["found"]})
+            except extractor_client.ExtractorError as exc:
+                span.update(level="WARNING", status_message=str(exc))
+    return result

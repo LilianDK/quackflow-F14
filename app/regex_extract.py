@@ -1,7 +1,7 @@
 """Regelbasierte Extraktion per regulärem Ausdruck, als Alternative, wenn die KI nicht erreichbar ist."""
 import re
 
-from llm import coerce
+from value_types import coerce
 
 # Wird verwendet, wenn eine Datums-Variable kein eigenes Muster hat
 DEFAULT_PATTERNS = {

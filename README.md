@@ -80,6 +80,49 @@ Aktivieren: in der `.env` `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` und `LANG
 Langfuse ab Version 3). Ohne Keys ist das Tracing aus und die App läuft unverändert. Mit `LANGFUSE_LOG_CONTENT=false`
 werden keine Dokumentinhalte übertragen, nur Metadaten. Ob das Tracing aktiv ist, zeigt die Statusbox in der Oberfläche.
 
+## Aussehen anpassen
+
+Alle Stellschrauben für das Aussehen stehen in **`app/static/css/theme.css`**. Die übrigen CSS-Dateien verwenden nur diese Variablen, man muss sie also nicht anfassen.
+
+| Was | Variable in `theme.css` |
+| --- | --- |
+| Schriftart | `--font-sans`, `--font-mono` |
+| Schriftgröße insgesamt | `--font-size-root` (alle anderen Größen skalieren mit) |
+| Einzelne Schriftgrößen | `--text-xs` … `--text-h1`, `--text-lead`, `--text-brand` |
+| Abstände | `--space-1` … `--space-7`, `--page-padding-x`, `--panel-gap`, `--panel-padding-x/y` |
+| Ecken und Schatten | `--radius-sm`, `--radius-md`, `--panel-shadow` |
+| Breite der PDF-Ansicht | `--viewer-width` |
+| Farben hell / dunkel | Abschnitt 5 und 6 (`--primary`, `--text`, `--muted`, `--panel` …) |
+| Hintergrundmuster | `--pattern`, `--veil` (Dämpfung), `--pattern-size` |
+
+Nach einer Änderung `docker compose up -d --build` ausführen und die Seite neu laden. Bei lokaler Entwicklung ohne Docker reicht Neuladen.
+
+## Aufbau des Codes
+
+```
+app/                      Haupt-API und Oberfläche
+  main.py                 API-Endpunkte
+  pipeline.py             ein PDF verarbeiten: Text -> KI oder Regex -> Markierung
+  llm.py                  Anbindung an die interne KI-Infrastruktur
+  regex_extract.py        Extraktion ohne KI
+  value_types.py          Variablentypen und Umwandlung der Werte
+  archive.py              PDFs aus ZIP-Archiven holen
+  extractor_client.py     Aufrufe an den Extractor
+  storage.py              Variablen und System-Prompt speichern
+  models.py               Datenmodelle der API
+  excel.py                Excel-Export
+  tracing.py              optionales Langfuse-Tracing
+  static/
+    index.html            Seitenaufbau
+    css/theme.css         Design-Stellschrauben
+    css/base.css          Schrift, Buttons, Eingabefelder
+    css/layout.css        Kopfzeile, Spalten, Boxen, Handy-Ansicht
+    css/components.css    einzelne Bereiche (Variablen, Upload, Tabelle, PDF-Ansicht)
+    js/main.js            Einstieg, lädt die übrigen Module
+    js/*.js               je Bereich ein Modul (variables, prompt, upload, results, viewer …)
+extractor/                Microservice: PDF-Text auslesen und Fundstellen markieren
+```
+
 ## Lizenz
 
 MIT, siehe [LICENSE](LICENSE).

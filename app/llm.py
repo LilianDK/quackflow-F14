@@ -1,20 +1,12 @@
 """Anbindung an ein On-Prem-LLM über die OpenAI-kompatible Chat-Completions-API."""
 import json
 import re
-from datetime import datetime
 
 import httpx
 
 import config
 import tracing
-
-TYPE_HINTS = {
-    "text": "Zeichenkette",
-    "number": "Zahl (Punkt als Dezimaltrenner, ohne Tausendertrennzeichen und ohne Einheit)",
-    "date": "Datum im Format JJJJ-MM-TT",
-    "boolean": "true oder false",
-    "alnum": "Zeichenfolge aus Buchstaben und Ziffern (z. B. IBAN, Rechnungs- oder Kundennummer), genau wie im Dokument",
-}
+from value_types import TYPE_HINTS, coerce
 
 
 DEFAULT_SYSTEM_PROMPT = (
@@ -56,43 +48,6 @@ def parse_json(content: str) -> dict:
         raise
 
 
-def coerce(value, vtype: str):
-    if value is None or value == "":
-        return None
-    try:
-        if vtype == "number":
-            if isinstance(value, (int, float)):
-                return value
-            s = str(value).strip().replace(" ", "")
-            if "," in s and "." in s:  # 1.234,56 -> 1234.56
-                s = s.replace(".", "").replace(",", ".") if s.rfind(",") > s.rfind(".") else s.replace(",", "")
-            else:
-                s = s.replace(",", ".")
-            s = re.sub(r"[^0-9.\-]", "", s)
-            num = float(s)
-            return int(num) if num.is_integer() else num
-        if vtype == "boolean":
-            if isinstance(value, bool):
-                return value
-            return str(value).strip().lower() in ("true", "ja", "yes", "1", "wahr")
-        if vtype == "alnum":
-            # Leerzeichen entfernen und groß schreiben: "de89 3704 0044" -> "DE8937040044"
-            return "".join(str(value).split()).upper()
-        if vtype == "date":
-            s = str(value).strip()
-            for fmt in ("%Y-%m-%d", "%d.%m.%Y", "%d.%m.%y", "%d/%m/%Y"):
-                try:
-                    return datetime.strptime(s, fmt).date().isoformat()
-                except ValueError:
-                    pass
-            return s
-    except (ValueError, TypeError):
-        return str(value)
-    if isinstance(value, (dict, list)):
-        return json.dumps(value, ensure_ascii=False)
-    return str(value)
-
-
 async def extract_variables(text: str, variables: list[dict], system_prompt: str | None = None):
     payload = {
         "model": config.LLM_MODEL,
@@ -101,7 +56,6 @@ async def extract_variables(text: str, variables: list[dict], system_prompt: str
     }
     if config.LLM_JSON_MODE:
         payload["response_format"] = {"type": "json_object"}
-    headers = {"Authorization": f"Bearer {config.LLM_API_KEY}"} if config.LLM_API_KEY else {}
 
     params = {"temperature": config.LLM_TEMPERATURE, "json_mode": config.LLM_JSON_MODE}
     with tracing.observe(
@@ -111,7 +65,7 @@ async def extract_variables(text: str, variables: list[dict], system_prompt: str
                   "truncated": len(text) > config.LLM_MAX_CHARS},
     ) as gen:
         async with httpx.AsyncClient(timeout=config.LLM_TIMEOUT, verify=config.LLM_VERIFY_SSL) as client:
-            resp = await client.post(f"{config.LLM_BASE_URL}/chat/completions", json=payload, headers=headers)
+            resp = await client.post(f"{config.LLM_BASE_URL}/chat/completions", json=payload, headers=_headers())
             resp.raise_for_status()
             data = resp.json()
         content = data["choices"][0]["message"]["content"]
@@ -134,3 +88,35 @@ async def extract_variables(text: str, variables: list[dict], system_prompt: str
         values[v["name"]] = coerce(value, v.get("type", "text"))
         quotes[v["name"]] = quote if isinstance(quote, str) and quote.strip() else None
     return values, quotes
+
+
+def _headers() -> dict:
+    return {"Authorization": f"Bearer {config.LLM_API_KEY}"} if config.LLM_API_KEY else {}
+
+
+async def check() -> dict:
+    """Prüft, ob der KI-Server erreichbar ist und das eingestellte Modell kennt."""
+    async with httpx.AsyncClient(timeout=5, verify=config.LLM_VERIFY_SSL) as client:
+        try:
+            r = await client.get(f"{config.LLM_BASE_URL}/models", headers=_headers())
+        except httpx.HTTPError as exc:
+            return {"llm": f"nicht erreichbar ({exc.__class__.__name__})"}
+    if r.status_code != 200:
+        return {"llm": f"Fehler {r.status_code}"}
+    models = [m.get("id") for m in r.json().get("data", []) if m.get("id")]
+    wanted = {config.LLM_MODEL, f"{config.LLM_MODEL}:latest"}  # Ollama: "gemma4" entspricht "gemma4:latest"
+    return {"llm": "ok" if not models or wanted & set(models) else "model_missing", "llm_models": models}
+
+
+def error_text(exc: Exception) -> str:
+    """KI-Fehler in einen lesbaren Satz übersetzen."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        try:  # OpenAI-/Ollama-Fehlerformat
+            detail = exc.response.json().get("error", {})
+            detail = detail.get("message") if isinstance(detail, dict) else detail
+        except ValueError:
+            detail = None
+        return f"KI-Fehler {exc.response.status_code}: {detail or exc.response.text[:300]}"
+    if isinstance(exc, httpx.HTTPError):
+        return f"KI nicht erreichbar: {exc}"
+    return f"KI-Antwort war kein gültiges JSON: {exc}"
