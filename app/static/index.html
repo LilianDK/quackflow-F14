@@ -13,7 +13,7 @@
       document.documentElement.dataset.theme = t;
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=1.5.0">
+  <link rel="stylesheet" href="style.css?v=1.6.0">
 </head>
 <body>
 <header class="topbar">
@@ -37,13 +37,20 @@
   <div class="toolbar">
     <button id="upload-btn" class="primary">+ PDFs hochladen</button>
     <button id="vars-btn" class="secondary" aria-expanded="false" aria-controls="vars-box">Variablen verwalten <span id="var-count" class="badge">0</span> <span id="vars-caret" class="caret">▾</span></button>
+    <label class="method"><span class="mono">Methode</span>
+      <select id="method" aria-label="Extraktionsmethode">
+        <option value="auto">Automatisch (KI, sonst Regex)</option>
+        <option value="ki">Nur KI</option>
+        <option value="regex">Nur Regex</option>
+      </select>
+    </label>
     <span class="spacer"></span>
     <button id="clear" class="secondary">Leeren</button>
     <button id="export" class="secondary" disabled>Excel exportieren</button>
   </div>
 
   <div id="vars-box" class="vars-box" hidden>
-    <p class="hint">Diese Variablen sucht die KI in jedem PDF. Ein sprechender Name verbessert die Trefferqualität. Enter legt eine neue Zeile an.</p>
+    <p class="hint">Diese Variablen sucht die KI in jedem PDF. Ein sprechender Name verbessert die Trefferqualität. Das Regex-Muster wird genutzt, wenn die KI nicht erreichbar ist oder „Nur Regex“ gewählt ist; mit einer Klammergruppe <code>( )</code> zählt nur deren Inhalt. Enter legt eine neue Zeile an.</p>
     <div id="var-list"></div>
     <button id="add-var" class="secondary">+ Variable hinzufügen</button>
     <div id="var-msg" class="msg"></div>
@@ -86,6 +93,6 @@
 </main>
 
 
-<script src="app.js?v=1.5.0"></script>
+<script src="app.js?v=1.6.0"></script>
 </body>
 </html>

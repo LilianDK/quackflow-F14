@@ -33,13 +33,14 @@ async function checkHealth() {
 function renderVars() {
   $("var-count").textContent = variables.length;
   $("var-list").innerHTML = draft.length ? `
-    <div class="var-row var-head"><span>#</span><span>Name</span><span>Typ</span><span></span></div>
+    <div class="var-row var-head"><span>#</span><span>Name</span><span>Typ</span><span>Regex (optional)</span><span></span></div>
     ${draft.map((v, i) => `
     <div class="var-row">
       <span class="mono var-num">${i + 1}</span>
       <input data-i="${i}" data-k="name" value="${esc(v.name)}" placeholder="z. B. Rechnungsnummer" aria-label="Name der Variable ${i + 1}">
       <select data-i="${i}" data-k="type" aria-label="Typ der Variable ${i + 1}">${Object.entries(TYPES).map(([k, l]) =>
         `<option value="${k}" ${v.type === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+      <input class="mono" data-i="${i}" data-k="regex" value="${esc(v.regex || "")}" placeholder="${v.type === "date" ? "Standard: erstes Datum" : "z. B. Rechnungsnr\\.?:\\s*(\\S+)"}" aria-label="Regex der Variable ${i + 1}">
       <button class="icon" data-del="${i}" title="Entfernen" aria-label="Variable ${i + 1} entfernen">✕</button>
     </div>`).join("")}` : '<p class="hint">Noch keine Variablen. Lege mit „+ Variable hinzufügen“ die erste an.</p>';
 }
@@ -56,7 +57,7 @@ $("var-list").addEventListener("click", (e) => {
   if (e.target.dataset.del !== undefined) { draft.splice(+e.target.dataset.del, 1); renderVars(); }
 });
 $("add-var").onclick = () => {
-  draft.push({ name: "", description: "", type: "text" }); renderVars();
+  draft.push({ name: "", description: "", type: "text", regex: "" }); renderVars();
   const inputs = $("var-list").querySelectorAll('input[data-k="name"]'); inputs[inputs.length - 1].focus();
 };
 
@@ -98,7 +99,7 @@ async function handleFiles(fileList) {
   showPdf(entries[0][1]);
   renderResults();
   for (const [file, entry] of entries) {  // nacheinander, um das LLM nicht zu überlasten
-    const fd = new FormData(); fd.append("file", file);
+    const fd = new FormData(); fd.append("file", file); fd.append("method", $("method").value);
     try {
       const r = await fetch("api/process", { method: "POST", body: fd });
       const body = await r.json();
@@ -129,7 +130,9 @@ function renderResults() {
   $("res-head").innerHTML = `<tr><th>ID</th><th>Datei</th>${variables.map((v) => `<th>${esc(v.name)}</th>`).join("")}<th>Status</th></tr>`;
   $("res-rows").innerHTML = results.map((r) => {
     const status = r.running ? '<span class="status-run">läuft …</span>'
-      : r.error ? `<span class="status-err">${esc(r.error)}</span>` : '<span class="status-ok">OK</span>';
+      : r.error ? `<span class="status-err">${esc(r.error)}</span>`
+      : `<span class="status-ok">OK</span> <span class="method-tag mono">${r.method === "regex" ? "Regex" : "KI"}</span>`
+        + (r.note ? `<span class="status-note">${esc(r.note)}</span>` : "");
     const sub = r.page_count ? `${r.page_count} ${r.page_count === 1 ? "Seite" : "Seiten"}` : "";
     return `<tr class="clickable${r.id === selectedId ? " selected" : ""}" data-id="${r.id}"><td class="id">${r.id}</td><td class="file"><strong>${esc(r.filename)}</strong><span class="sub">${sub}</span></td>${
       variables.map((v) => {
@@ -178,6 +181,10 @@ $("export").onclick = async () => {
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
   a.click(); URL.revokeObjectURL(a.href);
 };
+
+// ---------- Methode (KI / Regex / Automatisch) ----------
+try { const m = localStorage.getItem("method"); if (m) $("method").value = m; } catch {}
+$("method").onchange = () => { try { localStorage.setItem("method", $("method").value); } catch {} };
 
 // ---------- Dark/Light Mode ----------
 function applyTheme(t) {

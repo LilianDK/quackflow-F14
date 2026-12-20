@@ -57,6 +57,17 @@ pip install -r extractor/requirements.txt -r app/requirements.txt
 (cd app && DATA_DIR=../data LLM_BASE_URL=http://localhost:11434/v1 uvicorn main:app --port 8000 --reload)
 ```
 
+## Methode: KI oder Regex
+
+Über das Auswahlfeld „Methode“ in der Oberfläche:
+
+- **Automatisch** (Standard): erst die KI; ist sie nicht erreichbar oder antwortet fehlerhaft, wird per Regex ausgelesen. Die Tabelle zeigt dann „Regex“ und den Grund.
+- **Nur KI** und **Nur Regex**: jeweils ausschließlich diese Methode.
+
+Pro Variable kann ein regulärer Ausdruck hinterlegt werden (Groß-/Kleinschreibung egal). Enthält er eine Klammergruppe, gilt
+nur deren Inhalt als Wert, z. B. `Rechnungsnummer:\s*(\S+)`. Datums-Variablen ohne eigenes Muster nehmen das erste Datum im
+Dokument. Variablen ohne Muster bleiben im Regex-Modus leer.
+
 ## Tracing mit Langfuse
 
 Jede Verarbeitung erzeugt in Langfuse einen Trace `process-pdf` mit zwei Schritten:

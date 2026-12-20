@@ -1,12 +1,13 @@
 """Haupt-API: Web-Oberfläche, Variablenverwaltung, Orchestrierung (Extractor -> LLM) und Excel-Export."""
 import base64
+import re
 import json
 from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
 import httpx
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
@@ -15,6 +16,7 @@ import config
 import tracing
 from excel import build_workbook
 from llm import extract_variables
+from regex_extract import compile_pattern, extract_with_regex
 
 app = FastAPI(title="quackflow-F14", version="1.0.0")
 
@@ -35,6 +37,18 @@ class Variable(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     description: str = ""
     type: Literal["text", "number", "date", "boolean"] = "text"
+    regex: str = ""
+
+    @field_validator("regex")
+    @classmethod
+    def check_regex(cls, v: str) -> str:
+        v = (v or "").strip()
+        if v:
+            try:
+                compile_pattern(v)
+            except re.error as exc:
+                raise ValueError(f"Ungültiger regulärer Ausdruck: {exc}")
+        return v
 
     @field_validator("name")
     @classmethod
@@ -100,10 +114,11 @@ def put_variables(variables: list[Variable]):
 
 
 @app.post("/api/process")
-async def process(file: UploadFile = File(...)):
-    """Ein PDF verarbeiten (mit Langfuse-Trace, falls aktiviert)."""
-    with tracing.observe("process-pdf", input={"filename": file.filename}) as span:
-        result = await _process(file)
+async def process(file: UploadFile = File(...), method: Literal["auto", "ki", "regex"] = Form("auto")):
+    """Ein PDF verarbeiten (mit Langfuse-Trace, falls aktiviert).
+    method: "ki" = nur KI, "regex" = nur reguläre Ausdrücke, "auto" = KI, bei Ausfall Regex."""
+    with tracing.observe("process-pdf", input={"filename": file.filename, "method": method}) as span:
+        result = await _process(file, method)
         span.update(
             output=tracing.content(result["values"]) if result["values"] is not None else None,
             level="ERROR" if result["error"] else "DEFAULT",
@@ -113,7 +128,7 @@ async def process(file: UploadFile = File(...)):
     return result
 
 
-async def _process(file: UploadFile):
+async def _process(file: UploadFile, method: str = "auto"):
     """Ein PDF verarbeiten: an den Extractor senden, Text ans LLM geben, Variablen zurückgeben."""
     variables = load_variables()
     if not variables:
@@ -122,7 +137,8 @@ async def _process(file: UploadFile):
     if len(data) > config.MAX_UPLOAD_MB * 1024 * 1024:
         raise HTTPException(413, f"Datei größer als {config.MAX_UPLOAD_MB} MB.")
 
-    result = {"filename": file.filename, "values": None, "error": None, "page_count": None}
+    result = {"filename": file.filename, "values": None, "error": None, "page_count": None,
+              "method": None, "note": None}
 
     # 1) PDF-Extraktion über den Microservice
     try:
@@ -149,18 +165,28 @@ async def _process(file: UploadFile):
         result["error"] = "Kein Text im PDF gefunden (evtl. eingescanntes Dokument ohne Textebene)."
         return result
 
-    # 2) Variablen per LLM extrahieren
-    try:
-        result["values"], quotes = await extract_variables(extracted["text"], variables)
-    except httpx.HTTPStatusError as exc:
-        result["error"] = f"LLM-Fehler {exc.response.status_code}: {exc.response.text[:300]}"
-        return result
-    except httpx.HTTPError as exc:
-        result["error"] = f"LLM nicht erreichbar: {exc}"
-        return result
-    except (ValueError, KeyError) as exc:
-        result["error"] = f"LLM-Antwort war kein gültiges JSON: {exc}"
-        return result
+    # 2) Variablen extrahieren: KI, Regex oder automatisch (KI, bei Ausfall Regex)
+    ki_error = None
+    if method in ("ki", "auto"):
+        try:
+            result["values"], quotes = await extract_variables(extracted["text"], variables)
+            result["method"] = "ki"
+        except httpx.HTTPStatusError as exc:
+            ki_error = f"KI-Fehler {exc.response.status_code}: {exc.response.text[:300]}"
+        except httpx.HTTPError as exc:
+            ki_error = f"KI nicht erreichbar: {exc}"
+        except (ValueError, KeyError) as exc:
+            ki_error = f"KI-Antwort war kein gültiges JSON: {exc}"
+        if ki_error and method == "ki":
+            result["error"] = ki_error
+            return result
+    if method == "regex" or ki_error:
+        with tracing.observe("regex-extract", input={"variables": [v["name"] for v in variables]}) as span:
+            result["values"], quotes = extract_with_regex(extracted["text"], variables)
+            span.update(output=tracing.content(result["values"]))
+        result["method"] = "regex"
+        if ki_error:
+            result["note"] = f"{ki_error}. Ersatzweise per Regex ausgelesen."
 
     # 3) Fundstellen im PDF orange markieren
     items = [{"name": v["name"], "quote": quotes.get(v["name"]), "value": result["values"].get(v["name"])}
