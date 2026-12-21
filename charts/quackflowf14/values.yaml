@@ -1,12 +1,13 @@
 # Standardwerte. Im Cluster werden sie durch values-prod.yaml überschrieben.
 
 image:
-  # Docker Hub: <benutzer>/quackflow-f14-app bzw. -extractor. Wird vom CI-Workflow in values-prod.yaml gesetzt.
+  # Docker Hub: <benutzer>/quackflow-f14-app bzw. -extractor. Der CI-Workflow setzt Namen und Tag
+  # in values.yaml und values-prod.yaml, damit es auch ohne eingetragene Values-Datei passt.
   app:
-    repository: docker.io/quackflow/quackflow-f14-app
+    repository: docker.io/schiggyldk/quackflow-f14-app
   extractor:
-    repository: docker.io/quackflow/quackflow-f14-extractor
-  tag: latest
+    repository: docker.io/schiggyldk/quackflow-f14-extractor
+  tag: sha-1238c7f
   pullPolicy: IfNotPresent
 
 imagePullSecrets: []

@@ -63,16 +63,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Image-Tag in values-prod.yaml aktualisieren
+      - name: Image-Tag in values.yaml und values-prod.yaml aktualisieren
         env:
-          FILE: charts/quackflowf14/values-prod.yaml
+          CHART: charts/quackflowf14
           REPO: docker.io/${{ secrets.DOCKERHUB_USERNAME }}/quackflow-f14
         run: |
           export TAG="sha-${GITHUB_SHA::7}" APP="${REPO}-app" EXTRACTOR="${REPO}-extractor"
-          yq -i '.image.tag = strenv(TAG) | .image.app.repository = strenv(APP) | .image.extractor.repository = strenv(EXTRACTOR)' "$FILE"
+          for f in "$CHART/values.yaml" "$CHART/values-prod.yaml"; do
+            yq -i '.image.tag = strenv(TAG) | .image.app.repository = strenv(APP) | .image.extractor.repository = strenv(EXTRACTOR)' "$f"
+          done
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$FILE"
+          git add "$CHART"
           git diff --cached --quiet || git commit -m "deploy: quackflowf14 ${TAG}"
           git pull --rebase
           git push
