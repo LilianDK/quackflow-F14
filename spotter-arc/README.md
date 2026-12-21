@@ -17,6 +17,18 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
+## Docker Hub
+
+Der Workflow `.github/workflows/docker-hub.yml` testet und baut bei jedem Push auf `main` und lädt das Image als
+`<benutzer>/spotter-arc` hoch (Tags `latest` und `sha-…`, bei Git-Tags wie `v1.0.0` auch `1.0.0`). Dafür einmalig die Secrets
+`DOCKERHUB_USERNAME` und `DOCKERHUB_TOKEN` unter *Settings > Secrets and variables > Actions* anlegen.
+
+Fertiges Image starten:
+
+```bash
+docker run -d -p 8766:8000 -e DATA_DIR=/data -v spotter-data:/data <benutzer>/spotter-arc:latest
+```
+
 ## Stand
 
 - Status: Entdeckt, In Evaluierung, Bid, No-Bid. Die Ansicht „Aktuell“ zeigt die ersten beiden.

@@ -3,7 +3,7 @@ name: spotter-arc
 services:
   app:
     build: ./app
-    image: spotter-arc-app:latest
+    image: ${DOCKERHUB_USER:-spotter}/spotter-arc:${TAG:-latest}
     restart: unless-stopped
     ports:
       - "${APP_PORT:-8766}:8000"
