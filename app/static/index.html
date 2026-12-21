@@ -157,6 +157,21 @@
     </section>
   </div>
 
+  <div class="panel">
+  <div class="results-head">
+    <div class="count"><strong id="doc-count">0</strong> Dokumente</div>
+    <span class="spacer"></span>
+    <button id="clear" class="secondary">Leeren</button>
+    <button id="export" class="secondary" disabled>Excel exportieren</button>
+  </div>
+  <div id="table-wrap" class="table-wrap">
+    <table class="results">
+      <thead id="res-head"></thead>
+      <tbody id="res-rows"></tbody>
+    </table>
+  </div>
+  <p id="empty" class="hint">Noch keine Dokumente verarbeitet.</p>
+  </div>
 </section>
 
 <!-- PDF-Ansicht rechts -->
@@ -173,23 +188,6 @@
   </div>
   <iframe id="viewer-frame" class="viewer-frame" title="PDF-Vorschau" hidden></iframe>
 </aside>
-
-<!-- Ergebnisse unten über die volle Breite -->
-<section class="panel results-panel" aria-label="Ergebnisse">
-  <div class="results-head">
-    <div class="count"><strong id="doc-count">0</strong> Dokumente</div>
-    <span class="spacer"></span>
-    <button id="clear" class="secondary">Leeren</button>
-    <button id="export" class="secondary" disabled>Excel exportieren</button>
-  </div>
-  <div id="table-wrap" class="table-wrap">
-    <table class="results">
-      <thead id="res-head"></thead>
-      <tbody id="res-rows"></tbody>
-    </table>
-  </div>
-  <p id="empty" class="hint">Noch keine Dokumente verarbeitet.</p>
-  </section>
 </main>
 
 
