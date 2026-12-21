@@ -54,3 +54,29 @@ def extract_with_regex(text: str, variables: list[dict]) -> tuple[dict, dict]:
         values[v["name"]] = coerce(raw, v.get("type", "text"))
         quotes[v["name"]] = raw
     return values, quotes
+
+
+def extract_rows_with_regex(text: str, variables: list[dict]) -> list[dict]:
+    """Variablen "Je Position": alle Treffer des eigenen Musters, der n-te Treffer gehört zur n-ten Zeile.
+    Ohne eigenes Muster gibt es per Regex keine Positionen."""
+    columns = {}
+    for v in variables:
+        own = (v.get("regex") or "").strip()
+        if not own:
+            continue
+        found = []
+        for m in compile_pattern(own).finditer(text):
+            raw = m.group(1) if m.re.groups >= 1 and m.group(1) is not None else m.group(0)
+            found.append(" ".join(raw.split()))
+        columns[v["name"]] = (v, found)
+    count = max((len(f) for _, f in columns.values()), default=0)
+    rows = []
+    for i in range(count):
+        values, quotes = {}, {}
+        for v in variables:
+            v_, found = columns.get(v["name"], (v, []))
+            raw = found[i] if i < len(found) else None
+            values[v["name"]] = coerce(raw, v.get("type", "text"))
+            quotes[v["name"]] = raw
+        rows.append({"values": values, "quotes": quotes})
+    return rows

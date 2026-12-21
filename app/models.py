@@ -15,6 +15,7 @@ class Variable(BaseModel):
     description: str = ""
     type: VariableType = "text"
     regex: str = ""
+    per_row: bool = False  # Je Position: eigener Wert für jede Tabellenzeile des Dokuments
 
     @field_validator("name")
     @classmethod

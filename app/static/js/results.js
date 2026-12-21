@@ -18,15 +18,24 @@ function statusCell(r) {
     + (r.note ? `<span class="status-note">${esc(r.note)}</span>` : "");
 }
 
+function cell(r, v, value) {
+  const hit = value !== null && value !== undefined && (r.found || []).includes(v.name);
+  return `<td${hit ? ' class="hit" title="Im PDF orange markiert"' : ""}>${r.values ? formatValue(value, v.type) : ""}</td>`;
+}
+
+// Mit Variablen "je Position": eine Tabellenzeile je Position, Dokumentwerte in jeder Zeile
 function row(r) {
+  const positions = r.rows && r.rows.length ? r.rows : [{}];
   const pages = r.page_count ? `${r.page_count} ${r.page_count === 1 ? "Seite" : "Seiten"}` : "";
-  const cells = state.variables.map((v) => {
-    const hit = (r.found || []).includes(v.name);
-    return `<td${hit ? ' class="hit" title="Im PDF orange markiert"' : ""}>${r.values ? formatValue(r.values[v.name], v.type) : ""}</td>`;
+  const sub = [pages, positions.length > 1 ? `${positions.length} Positionen` : ""].filter(Boolean).join(" · ");
+  return positions.map((position, i) => {
+    const values = { ...(r.values || {}), ...position };
+    const cells = state.variables.map((v) => cell(r, v, values[v.name])).join("");
+    const head = i === 0
+      ? `<td class="id">${r.id}</td><td class="file"><strong>${esc(r.filename)}</strong><span class="sub">${sub}</span></td>`
+      : '<td class="id"></td><td class="file"></td>';
+    return `<tr class="${r.id === state.selectedId ? "selected" : ""}" data-id="${r.id}">${head}${cells}<td>${i === 0 ? statusCell(r) : ""}</td></tr>`;
   }).join("");
-  return `<tr class="${r.id === state.selectedId ? "selected" : ""}" data-id="${r.id}">`
-    + `<td class="id">${r.id}</td><td class="file"><strong>${esc(r.filename)}</strong><span class="sub">${pages}</span></td>`
-    + `${cells}<td>${statusCell(r)}</td></tr>`;
 }
 
 // Eigenes Antwortformat: je Dokument so viele Zeilen, wie die KI geliefert hat (z. B. Positionen)

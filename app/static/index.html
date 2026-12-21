@@ -30,7 +30,7 @@
 <header class="topbar">
   <div class="brand">
     <span class="brand-name">quackflow-F14</span>
-    <span id="version" class="version">v1.0.0</span>
+    <span id="version" class="version"></span>
   </div>
   <button id="theme-toggle" class="ghost" type="button" aria-label="Farbmodus wechseln"></button>
 </header>
@@ -111,7 +111,7 @@
         <span class="acc-caret">▸</span> Variablen verwalten <span id="var-count" class="badge">0</span>
       </button>
       <div id="vars-box" class="acc-body" hidden>
-        <p class="hint">Diese Variablen sucht die KI in jedem PDF. Ein sprechender Name verbessert die Trefferqualität. Das Regex-Muster wird genutzt, wenn die KI nicht erreichbar ist oder „Keine KI“ gewählt ist; mit einer Klammergruppe <code>( )</code> zählt nur deren Inhalt. Enter legt eine neue Zeile an.</p>
+        <p class="hint">Diese Variablen sucht die KI in jedem PDF und sie bilden die Spalten der Ergebnistabelle. Ein sprechender Name und ein Hinweis für die KI verbessern die Trefferqualität. Mit „je Position“ liest die KI einen Wert für jede Tabellenzeile des Dokuments (z. B. Leistungskategorie, Menge, Einzelpreis); jede Position wird eine eigene Zeile in Tabelle und Excel, die übrigen Werte stehen in jeder Zeile. Das Regex-Muster wird genutzt, wenn die KI nicht erreichbar ist oder „Keine KI“ gewählt ist; mit einer Klammergruppe <code>( )</code> zählt nur deren Inhalt. Enter legt eine neue Zeile an.</p>
         <div id="var-list"></div>
         <button id="add-var" class="secondary">+ Variable hinzufügen</button>
         <div id="var-msg" class="msg"></div>
@@ -127,10 +127,10 @@
         <span class="acc-caret">▸</span> System-Prompt <span id="prompt-state" class="acc-meta label">Standard</span>
       </button>
       <div id="prompt-box" class="acc-body" hidden>
-        <p class="hint">Dieser Text geht bei jedem Dokument als System-Prompt an die KI. Normalerweise ergänzt die App die Liste der Variablen und das Antwortformat automatisch. Mit „Eigenes Antwortformat“ bestimmt allein dieser Text, welches JSON die KI liefert, z. B. eine Liste von Tabellenpositionen. Jeder Listeneintrag wird dann eine eigene Zeile in der Ergebnistabelle und in Excel, die Variablen werden nicht verwendet.</p>
+        <p class="hint">Dieser Text geht bei jedem Dokument als System-Prompt an die KI. Normalerweise ergänzt die App die Liste der Variablen und das Antwortformat automatisch. Hier gehören Erklärungen zum Dokument hin, z. B. welche Tabelle gemeint ist und welche Zeilen ignoriert werden sollen. Mit „Eigenes Antwortformat“ bestimmt allein dieser Text, welches JSON die KI liefert, die Variablen werden dann nicht verwendet.</p>
         <textarea id="prompt-text" class="input mono prompt-text" rows="6" spellcheck="false" aria-label="System-Prompt"></textarea>
         <div class="checks">
-          <label><input id="prompt-free" type="checkbox"> Eigenes Antwortformat: Das JSON-Format steht im System-Prompt (für Tabellen mit mehreren Positionen je Dokument)</label>
+          <label><input id="prompt-free" type="checkbox"> Eigenes Antwortformat: Das JSON-Format steht im System-Prompt, die Variablen werden ignoriert</label>
         </div>
         <div id="prompt-msg" class="msg"></div>
         <div class="panel-foot">
@@ -157,21 +157,6 @@
     </section>
   </div>
 
-  <div class="panel">
-  <div class="results-head">
-    <div class="count"><strong id="doc-count">0</strong> Dokumente</div>
-    <span class="spacer"></span>
-    <button id="clear" class="secondary">Leeren</button>
-    <button id="export" class="secondary" disabled>Excel exportieren</button>
-  </div>
-  <div id="table-wrap" class="table-wrap">
-    <table class="results">
-      <thead id="res-head"></thead>
-      <tbody id="res-rows"></tbody>
-    </table>
-  </div>
-  <p id="empty" class="hint">Noch keine Dokumente verarbeitet.</p>
-  </div>
 </section>
 
 <!-- PDF-Ansicht rechts -->
@@ -188,6 +173,23 @@
   </div>
   <iframe id="viewer-frame" class="viewer-frame" title="PDF-Vorschau" hidden></iframe>
 </aside>
+
+<!-- Ergebnisse unten über die volle Breite -->
+<section class="panel results-panel" aria-label="Ergebnisse">
+  <div class="results-head">
+    <div class="count"><strong id="doc-count">0</strong> Dokumente</div>
+    <span class="spacer"></span>
+    <button id="clear" class="secondary">Leeren</button>
+    <button id="export" class="secondary" disabled>Excel exportieren</button>
+  </div>
+  <div id="table-wrap" class="table-wrap">
+    <table class="results">
+      <thead id="res-head"></thead>
+      <tbody id="res-rows"></tbody>
+    </table>
+  </div>
+  <p id="empty" class="hint">Noch keine Dokumente verarbeitet.</p>
+  </section>
 </main>
 
 

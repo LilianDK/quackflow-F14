@@ -10,36 +10,68 @@ from value_types import TYPE_HINTS, coerce
 
 
 DEFAULT_SYSTEM_PROMPT = (
-    "Du bist ein präzises System zur Informationsextraktion aus Dokumenten. "
-    "Antworte ausschließlich mit einem einzigen JSON-Objekt, ohne Erklärungen und ohne Markdown. "
-    "Wenn ein Wert im Dokument nicht vorkommt, setze null. Erfinde keine Werte."
+    "Du bist ein präzises System zur Informationsextraktion aus Dokumenten.\n"
+    "Regeln:\n"
+    "- Übernimm nur Werte, die wörtlich im Dokument stehen. Erfinde, ergänze oder berechne nichts.\n"
+    "- Wenn ein Wert nicht eindeutig im Dokument steht, setze null. Lieber null als ein geratener Wert.\n"
+    "- Achte auf die Beschriftung: Nimm den Wert, der zur gesuchten Bezeichnung gehört, nicht einen ähnlichen "
+    "(z. B. Netto- statt Bruttopreis, Bestellnummer statt Rechnungsnummer).\n"
+    "- Bei Tabellen: eine Position je Tabellenzeile, Werte aus derselben Zeile. Summen-, Zwischensummen-, "
+    "MwSt.- und Gesamtzeilen sind keine Positionen. Werte aus einer Zelle, die über mehrere Zeilen umbricht, "
+    "gehören zusammen.\n"
+    "- Antworte ausschließlich mit einem einzigen JSON-Objekt, ohne Erklärungen und ohne Markdown."
 )
+
+ROWS_KEY = "positionen"
+
+
+def split_variables(variables: list[dict]) -> tuple[list[dict], list[dict]]:
+    """(Werte je Dokument, Werte je Position)"""
+    return [v for v in variables if not v.get("per_row")], [v for v in variables if v.get("per_row")]
+
+
+def _keys(variables: list[dict]) -> str:
+    return ", ".join(f'"{v["name"]}"' for v in variables)
 
 
 def format_rule(variables: list[dict]) -> str:
-    keys = ", ".join(f'"{v["name"]}"' for v in variables)
-    return ("VERBINDLICHES ANTWORTFORMAT: Antworte nur mit einem JSON-Objekt. Es enthält genau diese Schlüssel, "
-            f"wörtlich so geschrieben: {keys}. Jeder Wert ist ein Objekt {{\"wert\": ..., \"fundstelle\": ...}}. "
-            "Keine anderen Schlüssel, keine Listen, keine eigene Struktur.")
+    doc_vars, row_vars = split_variables(variables)
+    keys = [f'"{v["name"]}"' for v in doc_vars] + ([f'"{ROWS_KEY}"'] if row_vars else [])
+    rule = ("VERBINDLICHES ANTWORTFORMAT: Antworte nur mit einem JSON-Objekt. Es enthält genau diese Schlüssel, "
+            f"wörtlich so geschrieben: {', '.join(keys)}. ")
+    if doc_vars:
+        rule += f'Die Werte von {_keys(doc_vars)} sind jeweils ein Objekt {{"wert": ..., "fundstelle": ...}}. '
+    if row_vars:
+        rule += (f'"{ROWS_KEY}" ist eine Liste mit einem Objekt je Tabellenzeile (Position). Jedes dieser Objekte enthält '
+                 f'genau die Schlüssel {_keys(row_vars)}, jeweils als {{"wert": ..., "fundstelle": ...}}. ')
+    return rule + "Keine anderen Schlüssel und keine eigene Struktur."
+
+
+def _describe(v: dict) -> str:
+    hint = TYPE_HINTS.get(v.get("type", "text"), "Zeichenkette")
+    return f'- "{v["name"]}" ({hint}){": " + v["description"] if v.get("description") else ""}'
 
 
 def build_messages(text: str, variables: list[dict], system_prompt: str | None = None) -> list[dict]:
-    lines = []
-    for v in variables:
-        lines.append(f'- "{v["name"]}" ({TYPE_HINTS.get(v.get("type", "text"), "Zeichenkette")}): {v.get("description", "")}')
-    keys = ", ".join(f'"{v["name"]}"' for v in variables)
+    doc_vars, row_vars = split_variables(variables)
     # Das Antwortformat hängt immer hinten am System-Prompt, damit ein angepasster Prompt es nicht aushebelt
     system = (system_prompt or DEFAULT_SYSTEM_PROMPT) + "\n\n" + format_rule(variables)
+    task = []
+    if doc_vars:
+        task.append("Extrahiere diese Werte einmal je Dokument:\n" + "\n".join(map(_describe, doc_vars)))
+    if row_vars:
+        task.append(f'Extrahiere diese Werte für jede Tabellenzeile (Position) und liste sie unter "{ROWS_KEY}":\n'
+                    + "\n".join(map(_describe, row_vars)))
+    keys = [f'"{v["name"]}"' for v in doc_vars] + ([f'"{ROWS_KEY}"'] if row_vars else [])
     # Dokument zuerst, Aufgabe am Ende: Schneidet der KI-Server einen zu langen Prompt vorne ab
     # (z. B. Ollama bei kleinem Kontextfenster), bleibt die Aufgabe erhalten.
     user = (
         "DOKUMENT:\n\"\"\"\n"
         + text[: config.LLM_MAX_CHARS]
-        + "\n\"\"\"\n\n"
-        + "AUFGABE: Extrahiere die folgenden Variablen aus dem Dokument oben:\n"
-        + "\n".join(lines)
-        + f"\n\nAntworte mit einem JSON-Objekt, das genau diese Schlüssel enthält: {keys}.\n"
-        + 'Jeder Schlüssel enthält ein Objekt {"wert": ..., "fundstelle": "..."}. '
+        + "\n\"\"\"\n\nAUFGABE: "
+        + "\n\n".join(task)
+        + f"\n\nAntworte mit einem JSON-Objekt, das genau diese Schlüssel enthält: {', '.join(keys)}.\n"
+        + 'Jeder Wert ist ein Objekt {"wert": ..., "fundstelle": "..."}. '
         + '"fundstelle" ist der Text, aus dem du den Wert entnommen hast, wörtlich und zeichengenau aus dem Dokument kopiert '
         + "(nur die betreffenden Wörter, höchstens eine Zeile). Wenn der Wert fehlt: {\"wert\": null, \"fundstelle\": null}."
     )
@@ -49,22 +81,31 @@ def build_messages(text: str, variables: list[dict], system_prompt: str | None =
 _SCHEMA_TYPES = {"number": ["number", "null"], "boolean": ["boolean", "null"]}
 
 
+def _cell_schema(v: dict) -> dict:
+    return {
+        "type": "object",
+        "properties": {
+            "wert": {"type": _SCHEMA_TYPES.get(v.get("type", "text"), ["string", "null"])},
+            "fundstelle": {"type": ["string", "null"]},
+        },
+        "required": ["wert", "fundstelle"],
+        "additionalProperties": False,
+    }
+
+
+def _object_schema(variables: list[dict]) -> dict:
+    props = {v["name"]: _cell_schema(v) for v in variables}
+    return {"type": "object", "properties": props, "required": list(props), "additionalProperties": False}
+
+
 def response_schema(variables: list[dict]) -> dict:
     """OpenAI-kompatibles JSON-Schema (von Ollama, vLLM, LM Studio unterstützt)."""
-    props = {
-        v["name"]: {
-            "type": "object",
-            "properties": {
-                "wert": {"type": _SCHEMA_TYPES.get(v.get("type", "text"), ["string", "null"])},
-                "fundstelle": {"type": ["string", "null"]},
-            },
-            "required": ["wert", "fundstelle"],
-            "additionalProperties": False,
-        }
-        for v in variables
-    }
-    return {"type": "json_schema", "json_schema": {"name": "extraktion", "strict": True, "schema": {
-        "type": "object", "properties": props, "required": list(props), "additionalProperties": False}}}
+    doc_vars, row_vars = split_variables(variables)
+    schema = _object_schema(doc_vars)
+    if row_vars:
+        schema["properties"][ROWS_KEY] = {"type": "array", "items": _object_schema(row_vars)}
+        schema["required"].append(ROWS_KEY)
+    return {"type": "json_schema", "json_schema": {"name": "extraktion", "strict": True, "schema": schema}}
 
 
 def parse_any_json(content: str):
@@ -133,7 +174,9 @@ async def extract_variables(text: str, variables: list[dict], system_prompt: str
             data = await _complete(client, s, payload)
             content = data["choices"][0]["message"].get("content") or ""
             try:
-                matched = any(_lookup(parse_json(content), v["name"]) is not None for v in variables)
+                answer = parse_json(content)
+                matched = any(_lookup(answer, v["name"]) is not None for v in variables) \
+                    or isinstance(_lookup(answer, ROWS_KEY), list)
             except ValueError:
                 matched = False
             if not matched:
@@ -152,6 +195,20 @@ async def extract_variables(text: str, variables: list[dict], system_prompt: str
         )
 
     raw = parse_json(content)
+    doc_vars, row_vars = split_variables(variables)
+    values, quotes = _read_cells(raw, doc_vars)
+    rows = []
+    if row_vars:
+        items = _lookup(raw, ROWS_KEY)
+        for item in items if isinstance(items, list) else []:
+            if isinstance(item, dict):
+                row_values, row_quotes = _read_cells(item, row_vars)
+                if any(v is not None for v in row_values.values()):
+                    rows.append({"values": row_values, "quotes": row_quotes})
+    return values, quotes, {"raw": content, "prompt_tokens": usage.get("prompt_tokens"), "rows": rows}
+
+
+def _read_cells(raw: dict, variables: list[dict]) -> tuple[dict, dict]:
     values, quotes = {}, {}
     for v in variables:
         item = _lookup(raw, v["name"])
@@ -162,7 +219,7 @@ async def extract_variables(text: str, variables: list[dict], system_prompt: str
             value, quote = item, None
         values[v["name"]] = coerce(value, v.get("type", "text"))
         quotes[v["name"]] = quote if isinstance(quote, str) and quote.strip() else None
-    return values, quotes, {"raw": content, "prompt_tokens": usage.get("prompt_tokens")}
+    return values, quotes
 
 
 async def extract_free(text: str, system_prompt: str, s) -> tuple[object, dict]:
