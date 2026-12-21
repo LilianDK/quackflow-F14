@@ -11,8 +11,8 @@
 
 :root {
   /* ---------- 1. Schrift ---------- */
-  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
   --font-size-root: 15px;     /* Grundgröße, alle rem-Werte beziehen sich darauf */
   --line-height: 1.5;
 
@@ -26,8 +26,8 @@
 
   --weight-normal: 400;
   --weight-bold: 600;
-  --weight-heavy: 700;
-  --weight-brand: 300;        /* App-Name: dünn wie bei hornet-ARC */
+  --weight-heavy: 300;        /* Seitenüberschrift: dünn */
+  --weight-brand: 300;        /* App-Name: dünn wie im app-portal */
   --label-spacing: 0.1em;     /* Buchstabenabstand der Großbuchstaben-Labels */
 
   /* ---------- 2. Abstände ---------- */
@@ -50,78 +50,51 @@
   --table-cell-padding: 10px 12px;
 
   /* ---------- 3. Ecken, Rahmen, Schatten ---------- */
-  --radius-sm: 4px;           /* Buttons, Eingabefelder, Tabelle */
-  --radius-md: 8px;           /* Boxen */
+  --radius-sm: 2px;           /* Buttons, Eingabefelder, Tabelle */
+  --cut: 14px;                /* abgeschrägte Ecken der Boxen */
+  --panel-shape: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
   --border-width: 1px;
   --accent-bar: 3px;          /* farbiger Balken links (Statusmeldung, Auswahl, Treffer) */
-  --panel-shadow: 0 2px 12px rgba(15, 31, 56, 0.12);
-  --panel-blur: 8px;          /* Weichzeichner hinter den Boxen */
+  --panel-shadow: drop-shadow(0 0 7px rgba(64, 196, 255, 0.3));
 
   /* ---------- 4. Layout ---------- */
-  --topbar-height: 56px;
+  --topbar-height: 62px;
   --viewer-width: 30%;        /* Breite der Detailansicht rechts */
   --viewer-min-width: 360px;
 }
 
-/* ---------- 5. Farben hell ---------- */
-:root, :root[data-theme="light"] {
-  color-scheme: light;
-  --topbar: #0b1f3d;          /* Kopfzeile */
-  --topbar-text: #ffffff;
-  --topbar-muted: #8ea3c0;
-
-  --bg: #eef2f8;              /* Seitenhintergrund */
-  --backdrop: url("../img/spotlights-light.svg"); /* Scheinwerferlicht im Hintergrund */
-  --panel: rgba(255, 255, 255, 0.97); /* Boxen; letzter Wert = Deckkraft */
-  --surface: #ffffff;
-  --surface-2: #f6f8fc;       /* leicht abgesetzte Flächen (Tabellenkopf, Upload) */
-
-  --heading: #0b1f3d;
-  --text: #0f1f38;
-  --muted: #5b6b82;           /* gedämpfter Text */
-  --line: #dde4ee;            /* Trennlinien und Rahmen */
-
-  --primary: #1f5fbf;         /* Hauptfarbe: Buttons, Pfeile, Auswahl */
-  --primary-hover: #174c9a;
-  --on-primary: #ffffff;
-  --focus-ring: rgba(31, 95, 191, 0.2);
-  --link: #2b6cd4;
-
-  --input: #e8eef7;           /* Hintergrund von Eingabefeldern */
-  --input-focus: #ffffff;
-
-  --warn: #c58a00;            /* Warnungen */
-  --hit: #ff8c00;             /* Orange = Frist läuft bald ab */
-}
-
-/* ---------- 6. Farben dunkel ---------- */
-:root[data-theme="dark"] {
+/* ---------- 5. Farben (Leitstand-Look aus app-portal, nur dunkel) ---------- */
+:root {
   color-scheme: dark;
-  --topbar: #06122a;
-  --topbar-text: #ffffff;
-  --topbar-muted: #7f93b3;
+  --topbar: rgba(2, 10, 22, 0.82);
+  --topbar-text: #e3f6ff;
+  --topbar-muted: #9cc6dc;
 
-  --bg: #0a1a36;
-  --backdrop: url("../img/spotlights-dark.svg"); /* Scheinwerferlicht im Hintergrund */
-  --panel: rgba(12, 30, 62, 0.97);
-  --surface: #0f2448;
-  --surface-2: #0c1f40;
+  --bg: #041326;
+  --bg-deep: #020a16;
+  --bg-glow: #0a3358;         /* Aufhellung in der Mitte des Hintergrunds */
+  --grid: rgba(90, 205, 255, 0.09);       /* großes Raster */
+  --grid-fine: rgba(90, 205, 255, 0.035); /* feines Raster */
+  --moon-opacity: 0.28;       /* Mond am rechten Rand; 0 = unsichtbar */
 
-  --heading: #ffffff;
-  --text: #e9f0fb;
-  --muted: #93a7c6;
-  --line: #1f3a66;
+  --panel: linear-gradient(160deg, #0a2745, #06192f 60%);
+  --surface: #06192f;
+  --surface-2: #082240;       /* Tabellenkopf, Zeile unter der Maus */
 
-  --primary: #3b82e6;
-  --primary-hover: #5b98ee;
-  --on-primary: #ffffff;
-  --focus-ring: rgba(59, 130, 230, 0.3);
-  --link: #7fb4ff;
+  --heading: #eafaff;
+  --text: #e3f6ff;
+  --muted: #9cc6dc;
+  --line: rgba(111, 220, 255, 0.26);
+  --line-strong: rgba(111, 220, 255, 0.6);
 
-  --input: #132c55;
-  --input-focus: #173462;
+  --primary: #8be9ff;         /* Cyan: Buttons, Auswahl, Rahmen */
+  --on-primary: #020a16;
+  --glow: rgba(64, 196, 255, 0.45);
+  --link: #8be9ff;
 
-  --warn: #e0a526;
-  --hit: #ff8c00;
-  --panel-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  --input: #0a2b4a;           /* ausgewählte Zeile */
+  --field: #020a16;           /* Hintergrund von Eingabefeldern */
+
+  --warn: #ffd27a;            /* Warnungen */
+  --hit: #ffc46b;             /* Orange = Frist läuft bald ab */
 }

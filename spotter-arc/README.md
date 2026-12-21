@@ -1,7 +1,7 @@
 # spotter-ARC
 
 Übersicht der Ausschreibungen, die gerade entdeckt und für ein Angebot (Bid) evaluiert werden.
-Design und Technik folgen quackflow-F14. **Erster Entwurf (0.2.0).**
+Die Technik folgt quackflow-F14, der Look app-portal (nur dunkel). **Erster Entwurf (0.3.0).**
 
 ## Start
 

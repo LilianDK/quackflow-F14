@@ -2,7 +2,6 @@
 import { $, errorHtml } from "./dom.js";
 import { api } from "./api.js";
 import { state } from "./state.js";
-import { initTheme } from "./theme.js";
 import { initTable, renderTable } from "./table.js";
 import { initAdmin, renderAdmin } from "./admin.js";
 import { closeDetail, initDetail, openTender } from "./detail.js";
@@ -12,7 +11,6 @@ function showError(err) {
   $("list-msg").innerHTML = errorHtml(err.message);
 }
 
-initTheme();
 initTable(openTender);
 initDetail();
 initAdmin();

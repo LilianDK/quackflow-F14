@@ -13,7 +13,7 @@ export const base64ToBytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCo
 export const errorHtml = (text) => `<span class="status-err">${esc(text)}</span>`;
 
 // Einstellungen im Browser merken. Kann in privaten Fenstern fehlen, daher immer abgesichert.
-// Texte werden unverändert gespeichert (das Farbschema liest index.html direkt), alles andere als JSON.
+// Texte werden unverändert gespeichert, alles andere als JSON.
 export const settings = {
   get(key, fallback = null) {
     let raw;

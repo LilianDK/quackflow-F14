@@ -8,13 +8,14 @@
   height: var(--topbar-height);
   padding: 0 var(--page-padding-x);
   background: var(--topbar);
+  backdrop-filter: blur(12px);
+  border-bottom: var(--border-width) solid var(--line);
+  box-shadow: 0 0 18px rgba(64, 196, 255, 0.14);
   color: var(--topbar-text);
 }
 .brand { display: flex; align-items: baseline; gap: 10px; }
-.brand-name { font-size: var(--text-brand); font-weight: var(--weight-brand); letter-spacing: 0.01em; }
+.brand-name { font-size: var(--text-brand); font-weight: var(--weight-brand); letter-spacing: 0.12em; }
 .version { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--topbar-muted); }
-.topbar button.ghost { color: var(--topbar-text); border-color: rgba(255, 255, 255, 0.25); }
-.topbar button.ghost:hover { background: rgba(255, 255, 255, 0.08); }
 
 /* ---------- Zwei Spalten: links Tabelle, rechts Details ---------- */
 .layout {
@@ -31,17 +32,13 @@
 .page-head h1 { margin-bottom: 10px; }
 .lead { margin: 0; font-size: var(--text-lead); line-height: 1.6; color: var(--text); }
 
-/* ---------- Box: grenzt Inhalte vom Hintergrund ab ---------- */
-.panel {
-  background: var(--panel);
-  border: var(--border-width) solid var(--line);
-  border-radius: var(--radius-md);
-  padding: var(--panel-padding-y) var(--panel-padding-x);
-  box-shadow: var(--panel-shadow);
-  backdrop-filter: blur(var(--panel-blur));
-  -webkit-backdrop-filter: blur(var(--panel-blur));
-}
-.panel.compact { padding-top: var(--space-3); padding-bottom: var(--space-3); }
+/* ---------- Box: leuchtender Rahmen mit abgeschrägten Ecken ----------
+   Linienfläche, darüber 1px kleiner die Füllung */
+.panel, .viewer { position: relative; isolation: isolate; filter: var(--panel-shadow); }
+.panel::before, .panel::after, .viewer::before, .viewer::after { content: ""; position: absolute; z-index: -1; clip-path: var(--panel-shape); }
+.panel::before, .viewer::before { inset: 0; background: var(--line-strong); }
+.panel::after, .viewer::after { inset: var(--border-width); background: var(--panel); }
+.panel { padding: var(--panel-padding-y) var(--panel-padding-x); }
 
 /* ---------- Kleinere Bildschirme ---------- */
 @media (max-width: 1100px) {
