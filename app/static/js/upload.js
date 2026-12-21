@@ -65,7 +65,7 @@ async function handleFiles(fileList) {
 async function processOne(entry) {
   entry.running = true;
   renderResults();
-  Object.assign(entry, { values: null, error: null, note: null, found: [], method: null });
+  Object.assign(entry, { values: null, rows: null, columns: null, error: null, note: null, found: [], method: null });
   let pdf = null;
   try {
     const { pdf_base64, ...body } = await api.process(entry.file, $("method").value);

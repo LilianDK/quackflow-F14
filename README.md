@@ -71,6 +71,20 @@ Pro Variable kann ein regulärer Ausdruck hinterlegt werden (Groß-/Kleinschreib
 nur deren Inhalt als Wert, z. B. `Rechnungsnummer:\s*(\S+)`. Datums-Variablen ohne eigenes Muster nehmen das erste Datum im
 Dokument, Variablen mit „IBAN“ im Namen die erste IBAN. Variablen ohne Muster bleiben im Regex-Modus leer.
 
+## Eigenes Antwortformat (Tabellen mit mehreren Positionen)
+
+Normalerweise liefert die KI je Dokument genau einen Wert pro Variable. Sollen ganze Tabellen ausgelesen werden
+(z. B. alle Positionen eines Angebots), unter „System-Prompt“ den Haken „Eigenes Antwortformat“ setzen und das
+gewünschte JSON im Prompt beschreiben, etwa:
+
+```json
+{"projekt_ids": ["ID1", "ID2"], "positionen": [{"leistungskategorie": "…", "menge": "10", "einzelpreis": "150.00"}]}
+```
+
+Die App gibt dann kein Format vor. Die längste Liste von Objekten (hier `positionen`) wird zu Tabellenzeilen,
+alle übrigen Werte (hier `projekt_ids`) stehen in jeder Zeile. Für eine neue Dokumentart genügt ein neuer
+System-Prompt. Ohne den Haken hängt die App ihr Variablen-Format verbindlich an jeden System-Prompt an.
+
 ## Tracing mit Langfuse
 
 Jede Verarbeitung erzeugt in Langfuse einen Trace `process-pdf` mit zwei Schritten:
@@ -223,6 +237,7 @@ app/                      Haupt-API und Oberfläche
   archive.py              PDFs aus ZIP-Archiven holen
   extractor_client.py     Aufrufe an den Extractor
   storage.py              Variablen und System-Prompt speichern
+  flatten.py              freies KI-JSON in Tabellenzeilen umwandeln
   models.py               Datenmodelle der API
   excel.py                Excel-Export
   tracing.py              optionales Langfuse-Tracing

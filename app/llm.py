@@ -16,12 +16,20 @@ DEFAULT_SYSTEM_PROMPT = (
 )
 
 
+def format_rule(variables: list[dict]) -> str:
+    keys = ", ".join(f'"{v["name"]}"' for v in variables)
+    return ("VERBINDLICHES ANTWORTFORMAT: Antworte nur mit einem JSON-Objekt. Es enthält genau diese Schlüssel, "
+            f"wörtlich so geschrieben: {keys}. Jeder Wert ist ein Objekt {{\"wert\": ..., \"fundstelle\": ...}}. "
+            "Keine anderen Schlüssel, keine Listen, keine eigene Struktur.")
+
+
 def build_messages(text: str, variables: list[dict], system_prompt: str | None = None) -> list[dict]:
     lines = []
     for v in variables:
         lines.append(f'- "{v["name"]}" ({TYPE_HINTS.get(v.get("type", "text"), "Zeichenkette")}): {v.get("description", "")}')
     keys = ", ".join(f'"{v["name"]}"' for v in variables)
-    system = system_prompt or DEFAULT_SYSTEM_PROMPT
+    # Das Antwortformat hängt immer hinten am System-Prompt, damit ein angepasster Prompt es nicht aushebelt
+    system = (system_prompt or DEFAULT_SYSTEM_PROMPT) + "\n\n" + format_rule(variables)
     # Dokument zuerst, Aufgabe am Ende: Schneidet der KI-Server einen zu langen Prompt vorne ab
     # (z. B. Ollama bei kleinem Kontextfenster), bleibt die Aufgabe erhalten.
     user = (
@@ -59,17 +67,22 @@ def response_schema(variables: list[dict]) -> dict:
         "type": "object", "properties": props, "required": list(props), "additionalProperties": False}}}
 
 
-def parse_json(content: str) -> dict:
+def parse_any_json(content: str):
+    """JSON aus der Antwort lösen (Objekt oder Liste), auch mit Denk-Text oder Code-Block drumherum."""
     content = (content or "").strip()
     content = re.sub(r"<think>.*?</think>", "", content, flags=re.S).strip()  # Denk-Text mancher Modelle
     content = re.sub(r"^```(?:json)?\s*|\s*```$", "", content)
     try:
-        data = json.loads(content)
+        return json.loads(content)
     except json.JSONDecodeError:
-        match = re.search(r"\{.*\}", content, re.S)
+        match = re.search(r"[\[{].*[\]}]", content, re.S)
         if not match:
             raise
-        data = json.loads(match.group(0))
+        return json.loads(match.group(0))
+
+
+def parse_json(content: str) -> dict:
+    data = parse_any_json(content)
     if isinstance(data, list) and data and isinstance(data[0], dict):
         data = data[0]
     if not isinstance(data, dict):
@@ -117,14 +130,20 @@ async def extract_variables(text: str, variables: list[dict], system_prompt: str
                   "truncated": len(text) > config.LLM_MAX_CHARS},
     ) as gen:
         async with httpx.AsyncClient(timeout=config.LLM_TIMEOUT, verify=s.verify_ssl) as client:
-            resp = await client.post(f"{s.base_url}/chat/completions", json=payload, headers=_headers(s))
-            if resp.status_code in (400, 422) and s.json_mode:
-                # Server kennt kein JSON-Schema: einfacher JSON-Modus
-                payload["response_format"] = {"type": "json_object"}
-                resp = await client.post(f"{s.base_url}/chat/completions", json=payload, headers=_headers(s))
-            resp.raise_for_status()
-            data = resp.json()
-        content = data["choices"][0]["message"].get("content") or ""
+            data = await _complete(client, s, payload)
+            content = data["choices"][0]["message"].get("content") or ""
+            try:
+                matched = any(_lookup(parse_json(content), v["name"]) is not None for v in variables)
+            except ValueError:
+                matched = False
+            if not matched:
+                # Modell hat ein eigenes Format erfunden: einmal mit klarer Korrektur nachfragen
+                payload["messages"] = payload["messages"] + [
+                    {"role": "assistant", "content": content},
+                    {"role": "user", "content": "Diese Antwort hat das falsche Format. " + format_rule(variables)},
+                ]
+                data = await _complete(client, s, payload)
+                content = data["choices"][0]["message"].get("content") or ""
         usage = data.get("usage") or {}
         gen.update(
             output=tracing.content(content),
@@ -144,6 +163,39 @@ async def extract_variables(text: str, variables: list[dict], system_prompt: str
         values[v["name"]] = coerce(value, v.get("type", "text"))
         quotes[v["name"]] = quote if isinstance(quote, str) and quote.strip() else None
     return values, quotes, {"raw": content, "prompt_tokens": usage.get("prompt_tokens")}
+
+
+async def extract_free(text: str, system_prompt: str, s) -> tuple[object, dict]:
+    """Freies Format: Der System-Prompt bestimmt die JSON-Struktur, die App gibt nichts vor.
+    Liefert (JSON der KI, Info)."""
+    user = ("DOKUMENT:\n\"\"\"\n" + text[: config.LLM_MAX_CHARS] + "\n\"\"\"\n\n"
+            "AUFGABE: Wende deine Anweisungen auf das Dokument oben an. Antworte nur mit JSON im dort beschriebenen Format.")
+    payload = {"model": s.model, "temperature": config.LLM_TEMPERATURE,
+               "messages": [{"role": "system", "content": system_prompt}, {"role": "user", "content": user}]}
+    if s.json_mode:
+        payload["response_format"] = {"type": "json_object"}
+    with tracing.observe(
+        "llm-extract-free", as_type="generation", model=s.model,
+        model_parameters={"temperature": config.LLM_TEMPERATURE, "json_mode": s.json_mode},
+        input=tracing.content(payload["messages"]),
+        metadata={"text_chars": len(text), "truncated": len(text) > config.LLM_MAX_CHARS},
+    ) as gen:
+        async with httpx.AsyncClient(timeout=config.LLM_TIMEOUT, verify=s.verify_ssl) as client:
+            data = await _complete(client, s, payload)
+        content = data["choices"][0]["message"].get("content") or ""
+        usage = data.get("usage") or {}
+        gen.update(output=tracing.content(content))
+    return parse_any_json(content), {"raw": content, "prompt_tokens": usage.get("prompt_tokens")}
+
+
+async def _complete(client: httpx.AsyncClient, s, payload: dict) -> dict:
+    resp = await client.post(f"{s.base_url}/chat/completions", json=payload, headers=_headers(s))
+    if resp.status_code in (400, 422) and payload.get("response_format", {}).get("type") == "json_schema":
+        # Server kennt kein JSON-Schema: einfacher JSON-Modus
+        payload["response_format"] = {"type": "json_object"}
+        resp = await client.post(f"{s.base_url}/chat/completions", json=payload, headers=_headers(s))
+    resp.raise_for_status()
+    return resp.json()
 
 
 def _headers(s) -> dict:
