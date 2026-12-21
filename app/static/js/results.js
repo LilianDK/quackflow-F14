@@ -29,10 +29,36 @@ function row(r) {
     + `${cells}<td>${statusCell(r)}</td></tr>`;
 }
 
+// Eigenes Antwortformat: je Dokument so viele Zeilen, wie die KI geliefert hat (z. B. Positionen)
+function freeColumns(results) {
+  return [...new Set(results.flatMap((r) => r.columns || []))];
+}
+
+function freeRows(r, columns) {
+  const rows = r.rows && r.rows.length ? r.rows : [null];
+  return rows.map((data, i) => {
+    const cells = columns.map((c) => {
+      const value = data ? data[c] : undefined;
+      const hit = value !== null && value !== undefined && (r.found || []).includes(c);
+      return `<td${hit ? ' class="hit" title="Im PDF orange markiert"' : ""}>${data ? formatValue(Array.isArray(value) ? value.join(", ") : value) : ""}</td>`;
+    }).join("");
+    const head = i === 0
+      ? `<td class="id">${r.id}</td><td class="file"><strong>${esc(r.filename)}</strong><span class="sub">${rows.length > 1 ? `${rows.length} Zeilen` : ""}</span></td>`
+      : '<td class="id"></td><td class="file"></td>';
+    return `<tr class="${r.id === state.selectedId ? "selected" : ""}" data-id="${r.id}">${head}${cells}<td>${i === 0 ? statusCell(r) : ""}</td></tr>`;
+  }).join("");
+}
+
 export function renderResults() {
   const { results, variables } = state;
-  $("res-head").innerHTML = `<tr><th>ID</th><th>Datei</th>${variables.map((v) => `<th>${esc(v.name)}</th>`).join("")}<th>Status</th></tr>`;
-  $("res-rows").innerHTML = results.map(row).join("");
+  if (state.systemPrompt.free_format) {
+    const columns = freeColumns(results);
+    $("res-head").innerHTML = `<tr><th>ID</th><th>Datei</th>${columns.map((c) => `<th>${esc(c)}</th>`).join("")}<th>Status</th></tr>`;
+    $("res-rows").innerHTML = results.map((r) => freeRows(r, columns)).join("");
+  } else {
+    $("res-head").innerHTML = `<tr><th>ID</th><th>Datei</th>${variables.map((v) => `<th>${esc(v.name)}</th>`).join("")}<th>Status</th></tr>`;
+    $("res-rows").innerHTML = results.map(row).join("");
+  }
   $("doc-count").textContent = results.length;
   $("empty").hidden = results.length > 0;
   $("table-wrap").hidden = results.length === 0;

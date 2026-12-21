@@ -35,6 +35,7 @@ class Variable(BaseModel):
 
 class SystemPrompt(BaseModel):
     prompt: str = Field(max_length=20000)
+    free_format: bool = False  # Antwortformat steht im System-Prompt statt in den Variablen
 
 
 class ExportRequest(BaseModel):

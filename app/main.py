@@ -11,6 +11,7 @@ Aufbau:
   static/              Oberfläche (Aussehen: static/css/theme.css)
 """
 import base64
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -28,7 +29,7 @@ from excel import build_workbook
 from models import ExportRequest, LLMSettingsIn, Method, SystemPrompt, Variable
 from pipeline import process_pdf
 
-app = FastAPI(title="quackflow-F14", version="1.0.0")
+app = FastAPI(title="quackflow-F14", version=os.getenv("APP_VERSION", "1.0.0"))  # im Cluster: Image-Tag
 MAX_BYTES = config.MAX_UPLOAD_MB * 1024 * 1024
 
 
@@ -71,19 +72,22 @@ def put_variables(variables: list[Variable]):
     return storage.save_variables([v.model_dump() for v in variables])
 
 
-def _prompt_response(prompt: str) -> dict:
-    return {"prompt": prompt, "default": llm.DEFAULT_SYSTEM_PROMPT}
+def _prompt_response() -> dict:
+    return {"prompt": storage.load_system_prompt(), "default": llm.DEFAULT_SYSTEM_PROMPT,
+            "free_format": storage.load_free_format()}
 
 
 @app.get("/api/system-prompt")
 def get_system_prompt():
-    return _prompt_response(storage.load_system_prompt())
+    return _prompt_response()
 
 
 @app.put("/api/system-prompt")
 def put_system_prompt(body: SystemPrompt):
     """Leerer Text setzt auf den Standard zurück."""
-    return _prompt_response(storage.save_system_prompt(body.prompt))
+    storage.save_system_prompt(body.prompt)
+    storage.save_free_format(body.free_format)
+    return _prompt_response()
 
 
 def _llm_response(s: storage.LLMSettings) -> dict:
@@ -136,13 +140,14 @@ async def unzip(file: UploadFile = File(...)):
 async def process(file: UploadFile = File(...), method: Method = Form("auto")):
     """Ein PDF verarbeiten (mit Langfuse-Trace, falls aktiviert)."""
     variables = storage.load_variables()
-    if not variables:
+    if not variables and not storage.load_free_format():
         raise HTTPException(400, "Bitte zuerst mindestens eine Variable definieren.")
     data = await read_upload(file)
     with tracing.observe("process-pdf", input={"filename": file.filename, "method": method}) as span:
         result = await process_pdf(file.filename, data, method, variables)
+        output = result["rows"] if result.get("rows") is not None else result["values"]
         span.update(
-            output=tracing.content(result["values"]) if result["values"] is not None else None,
+            output=tracing.content(output) if output is not None else None,
             level="ERROR" if result["error"] else "DEFAULT",
             status_message=result["error"],
             metadata={"page_count": result["page_count"]},

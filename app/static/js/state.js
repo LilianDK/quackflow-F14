@@ -4,7 +4,7 @@ export const TYPES = { text: "Text", alnum: "Alphanumerisch", number: "Zahl", da
 
 export const state = {
   variables: [],                              // gespeicherte Variablen
-  systemPrompt: { prompt: "", default: "" },  // aktueller und Standard-System-Prompt
+  systemPrompt: { prompt: "", default: "", free_format: false },  // System-Prompt, Standard, eigenes Antwortformat
   results: [],                                // ein Eintrag je Dokument
   selectedId: null,                           // Dokument in der PDF-Ansicht
 };

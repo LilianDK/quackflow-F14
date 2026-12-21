@@ -9,6 +9,7 @@ from llm import DEFAULT_SYSTEM_PROMPT
 VARIABLES_FILE = Path(config.DATA_DIR) / "variables.json"
 SYSTEM_PROMPT_FILE = Path(config.DATA_DIR) / "system_prompt.txt"
 LLM_FILE = Path(config.DATA_DIR) / "llm.json"
+FORMAT_FILE = Path(config.DATA_DIR) / "prompt_format.json"
 
 DEFAULT_VARIABLES = [
     {"name": "Dokumenttyp", "description": "Art des Dokuments, z. B. Rechnung, Vertrag, Angebot", "type": "text"},
@@ -45,6 +46,18 @@ def save_system_prompt(text: str) -> str:
     """Leerer Text setzt auf den Standard zurück."""
     _write(SYSTEM_PROMPT_FILE, text.strip())
     return load_system_prompt()
+
+
+def load_free_format() -> bool:
+    """True: Das Antwortformat steht im System-Prompt, die Variablen werden nicht verwendet."""
+    if FORMAT_FILE.exists():
+        return bool(json.loads(FORMAT_FILE.read_text(encoding="utf-8")).get("free"))
+    return False
+
+
+def save_free_format(free: bool) -> bool:
+    _write(FORMAT_FILE, json.dumps({"free": free}))
+    return free
 
 
 # ---------- KI-Verbindung ----------

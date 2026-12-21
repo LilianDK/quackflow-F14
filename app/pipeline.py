@@ -4,6 +4,7 @@ import base64
 import httpx
 
 import extractor_client
+import flatten
 import llm
 import storage
 import tracing
@@ -12,8 +13,8 @@ from regex_extract import extract_with_regex
 
 async def process_pdf(filename: str, data: bytes, method: str, variables: list[dict]) -> dict:
     """method: "ki" = nur KI, "regex" = nur reguläre Ausdrücke, "auto" = KI, bei Ausfall Regex."""
-    result = {"filename": filename, "values": None, "error": None, "page_count": None,
-              "method": None, "note": None, "found": []}
+    result = {"filename": filename, "values": None, "rows": None, "columns": None, "error": None,
+              "page_count": None, "method": None, "note": None, "found": []}
 
     # 1) Text auslesen
     with tracing.observe("pdf-extract", input={"filename": filename, "bytes": len(data)}) as span:
@@ -31,6 +32,8 @@ async def process_pdf(filename: str, data: bytes, method: str, variables: list[d
 
     # 2) Werte finden
     text = extracted["text"]
+    if storage.load_free_format():
+        return await _process_free(result, filename, data, text)
     quotes: dict = {}
     ki_error = None
     if method in ("ki", "auto"):
@@ -73,6 +76,41 @@ async def process_pdf(filename: str, data: bytes, method: str, variables: list[d
                 span.update(output={"found": result["found"]})
             except extractor_client.ExtractorError as exc:
                 span.update(level="WARNING", status_message=str(exc))
+    return result
+
+
+async def _process_free(result: dict, filename: str, data: bytes, text: str) -> dict:
+    """Freies Format: Struktur aus dem System-Prompt, eine Tabellenzeile je Listeneintrag (z. B. Position)."""
+    try:
+        raw, info = await llm.extract_free(text, storage.load_system_prompt(), storage.load_llm_settings())
+    except (httpx.HTTPError, ValueError, KeyError) as exc:
+        result["error"] = llm.error_text(exc)
+        return result
+    result["rows"] = flatten.to_rows(raw)
+    result["columns"] = flatten.columns(result["rows"])
+    result["method"] = "ki"
+    result["note"] = _ki_hint({}, info)
+    if not any(v not in (None, "") for row in result["rows"] for v in row.values()):
+        result["note"] = " ".join(filter(None, [result["note"], "Die KI hat keinen Wert gefunden. Antwort: "
+                                                 + (" ".join(info["raw"].split())[:200] or "(leer)")]))
+
+    # Gefundene Werte im PDF markieren (jeden Wert einmal)
+    items, seen = [], set()
+    for row in result["rows"]:
+        for name, value in row.items():
+            if not isinstance(value, (str, int, float)) or isinstance(value, bool):
+                continue
+            # zusammengefasste Listen ("A, B") einzeln suchen
+            for part in {str(value), *str(value).split(", ")}:
+                if part.strip() and part not in seen:
+                    seen.add(part)
+                    items.append({"name": name, "quote": part, "value": part})
+    if items:
+        try:
+            pdf, result["found"] = await extractor_client.highlight(filename, data, items[:300])
+            result["pdf_base64"] = base64.b64encode(pdf).decode()
+        except extractor_client.ExtractorError:
+            pass
     return result
 
 
