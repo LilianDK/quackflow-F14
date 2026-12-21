@@ -38,6 +38,27 @@ def build_messages(text: str, variables: list[dict], system_prompt: str | None =
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
+_SCHEMA_TYPES = {"number": ["number", "null"], "boolean": ["boolean", "null"]}
+
+
+def response_schema(variables: list[dict]) -> dict:
+    """OpenAI-kompatibles JSON-Schema (von Ollama, vLLM, LM Studio unterstützt)."""
+    props = {
+        v["name"]: {
+            "type": "object",
+            "properties": {
+                "wert": {"type": _SCHEMA_TYPES.get(v.get("type", "text"), ["string", "null"])},
+                "fundstelle": {"type": ["string", "null"]},
+            },
+            "required": ["wert", "fundstelle"],
+            "additionalProperties": False,
+        }
+        for v in variables
+    }
+    return {"type": "json_schema", "json_schema": {"name": "extraktion", "strict": True, "schema": {
+        "type": "object", "properties": props, "required": list(props), "additionalProperties": False}}}
+
+
 def parse_json(content: str) -> dict:
     content = (content or "").strip()
     content = re.sub(r"<think>.*?</think>", "", content, flags=re.S).strip()  # Denk-Text mancher Modelle
@@ -85,7 +106,8 @@ async def extract_variables(text: str, variables: list[dict], system_prompt: str
         "temperature": config.LLM_TEMPERATURE,
     }
     if s.json_mode:
-        payload["response_format"] = {"type": "json_object"}
+        # Festes Antwortschema: das Modell darf nur die definierten Variablen liefern
+        payload["response_format"] = response_schema(variables)
 
     params = {"temperature": config.LLM_TEMPERATURE, "json_mode": s.json_mode}
     with tracing.observe(
@@ -96,6 +118,10 @@ async def extract_variables(text: str, variables: list[dict], system_prompt: str
     ) as gen:
         async with httpx.AsyncClient(timeout=config.LLM_TIMEOUT, verify=s.verify_ssl) as client:
             resp = await client.post(f"{s.base_url}/chat/completions", json=payload, headers=_headers(s))
+            if resp.status_code in (400, 422) and s.json_mode:
+                # Server kennt kein JSON-Schema: einfacher JSON-Modus
+                payload["response_format"] = {"type": "json_object"}
+                resp = await client.post(f"{s.base_url}/chat/completions", json=payload, headers=_headers(s))
             resp.raise_for_status()
             data = resp.json()
         content = data["choices"][0]["message"].get("content") or ""
