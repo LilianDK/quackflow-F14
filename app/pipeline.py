@@ -35,9 +35,10 @@ async def process_pdf(filename: str, data: bytes, method: str, variables: list[d
     ki_error = None
     if method in ("ki", "auto"):
         try:
-            result["values"], quotes = await llm.extract_variables(
+            result["values"], quotes, info = await llm.extract_variables(
                 text, variables, storage.load_system_prompt(), storage.load_llm_settings())
             result["method"] = "ki"
+            result["note"] = _ki_hint(result["values"], info)
         except (httpx.HTTPError, ValueError, KeyError) as exc:  # Netzwerk-, HTTP- oder JSON-Fehler der KI
             ki_error = llm.error_text(exc)
         if ki_error and method == "ki":
@@ -50,6 +51,16 @@ async def process_pdf(filename: str, data: bytes, method: str, variables: list[d
         result["method"] = "regex"
         if ki_error:
             result["note"] = f"{ki_error}. Ersatzweise per Regex ausgelesen."
+    elif method == "auto":
+        # Automatisch: was die KI nicht gefunden hat, per Regex ergänzen
+        missing = [v for v in variables if result["values"].get(v["name"]) is None]
+        if missing:
+            regex_values, regex_quotes = extract_with_regex(text, missing)
+            filled = [name for name, value in regex_values.items() if value is not None]
+            for name in filled:
+                result["values"][name], quotes[name] = regex_values[name], regex_quotes.get(name)
+            if filled:
+                result["note"] = " ".join(filter(None, [result["note"], f"Per Regex ergänzt: {', '.join(filled)}."]))
 
     # 3) Fundstellen im PDF orange markieren (optional: ohne Markierung bleibt das Ergebnis gültig)
     items = [{"name": v["name"], "quote": quotes.get(v["name"]), "value": result["values"].get(v["name"])}
@@ -63,3 +74,19 @@ async def process_pdf(filename: str, data: bytes, method: str, variables: list[d
             except extractor_client.ExtractorError as exc:
                 span.update(level="WARNING", status_message=str(exc))
     return result
+
+
+# Typische Kontextgrößen von Ollama und Co.: steht die Prompt-Länge genau darauf, wurde abgeschnitten
+_CONTEXT_SIZES = {2048, 4096, 8192, 16384, 32768}
+
+
+def _ki_hint(values: dict, info: dict) -> str | None:
+    """Hinweis, wenn die KI-Antwort verdächtig ist (alles leer oder Prompt abgeschnitten)."""
+    hints = []
+    if info.get("prompt_tokens") in _CONTEXT_SIZES:
+        hints.append(f"Der KI-Server hat den Text vermutlich auf {info['prompt_tokens']} Tokens gekürzt "
+                     "(Kontextfenster zu klein, bei Ollama OLLAMA_CONTEXT_LENGTH erhöhen).")
+    if values and all(v is None for v in values.values()):
+        raw = " ".join((info.get("raw") or "").split())
+        hints.append(f"Die KI hat keinen Wert gefunden. Antwort: {raw[:200] or '(leer)'}")
+    return " ".join(hints) or None

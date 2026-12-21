@@ -103,6 +103,10 @@ docker compose --profile ollama up -d
 docker compose exec ollama ollama pull gemma4
 ```
 
+**Ollama und lange Dokumente:** Ollama arbeitet standardmäßig mit einem kleinen Kontextfenster (je nach Version 2048 bis 4096 Tokens)
+und kürzt längere Prompts ohne Fehlermeldung. Dann findet die KI kaum noch Werte. Abhilfe: Ollama mit größerem Kontext starten,
+z. B. `OLLAMA_CONTEXT_LENGTH=16384`, oder `LLM_MAX_CHARS` verkleinern. Die App zeigt in der Statusspalte einen Hinweis, wenn sie eine Kürzung erkennt.
+
 Hinweis: Ein API-Schlüssel wird im Klartext in `data/llm.json` gespeichert. Der Ordner `data/` ist von Git ausgenommen.
 
 ## Docker Hub

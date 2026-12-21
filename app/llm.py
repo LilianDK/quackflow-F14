@@ -22,34 +22,63 @@ def build_messages(text: str, variables: list[dict], system_prompt: str | None =
         lines.append(f'- "{v["name"]}" ({TYPE_HINTS.get(v.get("type", "text"), "Zeichenkette")}): {v.get("description", "")}')
     keys = ", ".join(f'"{v["name"]}"' for v in variables)
     system = system_prompt or DEFAULT_SYSTEM_PROMPT
+    # Dokument zuerst, Aufgabe am Ende: Schneidet der KI-Server einen zu langen Prompt vorne ab
+    # (z. B. Ollama bei kleinem Kontextfenster), bleibt die Aufgabe erhalten.
     user = (
-        "Extrahiere die folgenden Variablen aus dem Dokument:\n"
+        "DOKUMENT:\n\"\"\"\n"
+        + text[: config.LLM_MAX_CHARS]
+        + "\n\"\"\"\n\n"
+        + "AUFGABE: Extrahiere die folgenden Variablen aus dem Dokument oben:\n"
         + "\n".join(lines)
-        + f"\n\nDas JSON-Objekt muss genau diese Schlüssel enthalten: {keys}.\n"
+        + f"\n\nAntworte mit einem JSON-Objekt, das genau diese Schlüssel enthält: {keys}.\n"
         + 'Jeder Schlüssel enthält ein Objekt {"wert": ..., "fundstelle": "..."}. '
         + '"fundstelle" ist der Text, aus dem du den Wert entnommen hast, wörtlich und zeichengenau aus dem Dokument kopiert '
-        + "(nur die betreffenden Wörter, höchstens eine Zeile). Wenn der Wert fehlt: {\"wert\": null, \"fundstelle\": null}.\n\n"
-        + "DOKUMENT:\n\"\"\"\n"
-        + text[: config.LLM_MAX_CHARS]
-        + "\n\"\"\""
+        + "(nur die betreffenden Wörter, höchstens eine Zeile). Wenn der Wert fehlt: {\"wert\": null, \"fundstelle\": null}."
     )
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
 def parse_json(content: str) -> dict:
-    content = content.strip()
+    content = (content or "").strip()
+    content = re.sub(r"<think>.*?</think>", "", content, flags=re.S).strip()  # Denk-Text mancher Modelle
     content = re.sub(r"^```(?:json)?\s*|\s*```$", "", content)
     try:
-        return json.loads(content)
+        data = json.loads(content)
     except json.JSONDecodeError:
         match = re.search(r"\{.*\}", content, re.S)
-        if match:
-            return json.loads(match.group(0))
-        raise
+        if not match:
+            raise
+        data = json.loads(match.group(0))
+    if isinstance(data, list) and data and isinstance(data[0], dict):
+        data = data[0]
+    if not isinstance(data, dict):
+        raise ValueError("Antwort ist kein JSON-Objekt")
+    return data
 
 
-async def extract_variables(text: str, variables: list[dict], system_prompt: str | None, s) -> tuple[dict, dict]:
-    """s: Verbindungseinstellungen (storage.LLMSettings)."""
+def _norm(key: str) -> str:
+    return re.sub(r"[\s_\-]+", "", str(key)).lower()
+
+
+def _lookup(raw: dict, name: str):
+    """Wert zu einer Variable finden, auch wenn das Modell Schreibweise oder Verschachtelung ändert."""
+    if name in raw:
+        return raw[name]
+    wanted = _norm(name)
+    for key, value in raw.items():
+        if _norm(key) == wanted:
+            return value
+    for value in raw.values():  # z. B. {"variablen": {...}}
+        if isinstance(value, dict) and not ({"wert", "value"} & value.keys()):
+            found = _lookup(value, name)
+            if found is not None:
+                return found
+    return None
+
+
+async def extract_variables(text: str, variables: list[dict], system_prompt: str | None, s) -> tuple[dict, dict, dict]:
+    """s: Verbindungseinstellungen (storage.LLMSettings).
+    Liefert (Werte, Fundstellen, Info) mit Info = {"raw": Antworttext, "prompt_tokens": ...}."""
     payload = {
         "model": s.model,
         "messages": build_messages(text, variables, system_prompt),
@@ -69,7 +98,7 @@ async def extract_variables(text: str, variables: list[dict], system_prompt: str
             resp = await client.post(f"{s.base_url}/chat/completions", json=payload, headers=_headers(s))
             resp.raise_for_status()
             data = resp.json()
-        content = data["choices"][0]["message"]["content"]
+        content = data["choices"][0]["message"].get("content") or ""
         usage = data.get("usage") or {}
         gen.update(
             output=tracing.content(content),
@@ -80,7 +109,7 @@ async def extract_variables(text: str, variables: list[dict], system_prompt: str
     raw = parse_json(content)
     values, quotes = {}, {}
     for v in variables:
-        item = raw.get(v["name"])
+        item = _lookup(raw, v["name"])
         if isinstance(item, dict) and ({"wert", "value", "fundstelle", "quote"} & item.keys()):
             value = item.get("wert", item.get("value"))
             quote = item.get("fundstelle", item.get("quote"))
@@ -88,7 +117,7 @@ async def extract_variables(text: str, variables: list[dict], system_prompt: str
             value, quote = item, None
         values[v["name"]] = coerce(value, v.get("type", "text"))
         quotes[v["name"]] = quote if isinstance(quote, str) and quote.strip() else None
-    return values, quotes
+    return values, quotes, {"raw": content, "prompt_tokens": usage.get("prompt_tokens")}
 
 
 def _headers(s) -> dict:

@@ -43,6 +43,8 @@ services:
     image: ollama/ollama:0.40.24
     profiles: [ollama]
     restart: unless-stopped
+    environment:
+      OLLAMA_CONTEXT_LENGTH: "16384"   # Standard ist zu klein für längere PDFs
     volumes:
       - ollama:/root/.ollama
     # Mit NVIDIA-Grafikkarte die folgenden Zeilen einkommentieren:
