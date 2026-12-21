@@ -78,7 +78,8 @@ def find_matches(data: bytes, items: list[dict]):
     with pdfplumber.open(io.BytesIO(data)) as pdf:
         for item in items:
             candidates = [item.get("quote"), item.get("value")]
-            for cand in candidates:
+            candidates += [_swap_decimal(c) for c in candidates]
+            for cand in dict.fromkeys(c for c in candidates if c is not None):
                 if cand is None or not str(cand).strip():
                     continue
                 pat = _pattern(cand)
@@ -93,7 +94,45 @@ def find_matches(data: bytes, items: list[dict]):
                 if hit:
                     hit_names.add(item["name"])
                     break
+            else:
+                # Ganzer Text nicht am Stück gefunden (z. B. Tabellenzelle über mehrere Zeilen): Wörter einzeln
+                if _mark_words(pdf, item, found):
+                    hit_names.add(item["name"])
     return found, hit_names
+
+
+def _swap_decimal(value):
+    """Zahlen in beiden Schreibweisen suchen: 687.00 und 687,00."""
+    text = str(value) if value is not None else ""
+    if re.fullmatch(r"[\d.,\s]+", text) and re.search(r"[.,]", text):
+        return text.translate(str.maketrans(".,", ",."))
+    return None
+
+
+def _mark_words(pdf, item: dict, found) -> bool:
+    words = [w for w in str(item.get("quote") or item.get("value") or "").split() if len(w) >= 3]
+    if len(words) < 2:
+        return False
+    hits = []
+    for pi, page in enumerate(pdf.pages):
+        per_word = [page.search(_pattern(w), return_chars=True) for w in words]
+        if not all(per_word):
+            continue
+        # Anker: ein Wort, das auf der Seite nur einmal vorkommt; die übrigen Wörter jeweils am nächsten dazu
+        anchors = [ms[0] for ms in per_word if len(ms) == 1]
+        if not anchors:
+            continue
+        anchor = anchors[0]
+        near = [min(ms, key=lambda m: abs(m["top"] - anchor["top"]) + abs(m["x0"] - anchor["x0"]) / 10)
+                for ms in per_word]
+        if all(abs(m["top"] - anchor["top"]) < 60 for m in near):  # eng beieinander, z. B. eine Tabellenzelle
+            hits = [(pi, m) for m in near]
+            break
+    for pi, m in hits:
+        page = pdf.pages[pi]
+        for box in _line_boxes(m["chars"]):
+            found[pi].append((item["name"], box, page.height, page.bbox))
+    return bool(hits)
 
 
 @app.post("/highlight")

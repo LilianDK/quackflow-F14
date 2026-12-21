@@ -51,16 +51,19 @@
 /* ---------- Variablenliste ---------- */
 .var-row {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) 140px minmax(0, 1fr) 36px;
+  grid-template-columns: 28px minmax(0, 1fr) 140px 92px minmax(0, 1fr) 36px;
   gap: var(--space-2); align-items: center; padding: var(--space-1) 0;
 }
+.var-row > .var-desc { grid-column: 2 / -2; font-size: var(--text-sm); }
+.var-row + .var-row:not(.var-head) { border-top: var(--border-width) dashed var(--line); padding-top: var(--space-2); }
+.var-per-row { display: flex; gap: 6px; align-items: center; font-size: var(--text-sm); color: var(--muted); }
 .var-head { border-bottom: var(--border-width) solid var(--line); padding-bottom: 6px; margin-bottom: var(--space-1); }
 .var-num { padding-right: var(--space-1); text-align: right; font-size: var(--text-sm); color: var(--muted); }
 #add-var { margin-top: var(--space-2); }
 @media (max-width: 640px) {
   .var-row { grid-template-columns: 24px minmax(0, 1fr) 110px 32px; }
-  .var-row > .input.mono { grid-column: 2 / 4; }
-  .var-head span:nth-child(4) { display: none; }
+  .var-row > .input.mono, .var-row > .var-per-row { grid-column: 2 / 4; }
+  .var-head span:nth-child(4), .var-head span:nth-child(5) { display: none; }
 }
 
 /* ---------- KI-Verbindung ---------- */

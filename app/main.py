@@ -29,7 +29,10 @@ from excel import build_workbook
 from models import ExportRequest, LLMSettingsIn, Method, SystemPrompt, Variable
 from pipeline import process_pdf
 
-app = FastAPI(title="quackflow-F14", version=os.getenv("APP_VERSION", "1.0.0"))  # im Cluster: Image-Tag
+# Versionsnummer steht in app/VERSION (bei jeder Änderung hochzählen), dazu im Cluster der Image-Tag (sha-…)
+VERSION = (Path(__file__).parent / "VERSION").read_text(encoding="utf-8").strip()
+BUILD = os.getenv("APP_BUILD", "").strip()
+app = FastAPI(title="quackflow-F14", version=VERSION)
 MAX_BYTES = config.MAX_UPLOAD_MB * 1024 * 1024
 
 
@@ -54,7 +57,7 @@ def healthz():
 
 @app.get("/api/health")
 async def health():
-    return {"app": "ok", "version": app.version, "tracing": tracing.enabled(),
+    return {"app": "ok", "version": app.version, "build": BUILD, "tracing": tracing.enabled(),
             "extractor": await extractor_client.check(), **await llm.check(storage.load_llm_settings())}
 
 

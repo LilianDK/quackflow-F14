@@ -7,7 +7,7 @@ metadata:
 data:
   EXTRACTOR_URL: "http://{{ include "quackflow.fullname" . }}-extractor:8001"
   DATA_DIR: /data
-  APP_VERSION: {{ .Values.image.tag | quote }}
+  APP_BUILD: {{ .Values.image.tag | quote }}
   MAX_UPLOAD_MB: {{ .Values.maxUploadMb | quote }}
   LLM_BASE_URL: {{ .Values.llm.baseUrl | quote }}
   LLM_MODEL: {{ .Values.llm.model | quote }}

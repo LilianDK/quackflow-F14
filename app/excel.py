@@ -51,7 +51,7 @@ def build_free_workbook(results: list[dict]) -> bytes:
 
 
 def build_workbook(variables: list[dict], results: list[dict]) -> bytes:
-    if any(r.get("rows") is not None for r in results):
+    if any(r.get("columns") is not None for r in results):  # eigenes Antwortformat
         return build_free_workbook(results)
     wb = Workbook()
     ws = wb.active
@@ -61,21 +61,24 @@ def build_workbook(variables: list[dict], results: list[dict]) -> bytes:
     _style_header(ws)
 
     for r in results:
-        values = r.get("values") or {}
-        row = [r.get("filename")]
-        for v in variables:
-            val = values.get(v["name"])
-            if v.get("type") == "date" and isinstance(val, str):
-                try:
-                    val = date.fromisoformat(val)
-                except ValueError:
-                    pass
-            if v.get("type") == "boolean" and isinstance(val, bool):
-                val = "Ja" if val else "Nein"
-            row.append(val)
-        row.append({"ki": "KI", "regex": "Regex"}.get(r.get("method"), ""))
-        row.append(r.get("error") or r.get("note") or "OK")
-        ws.append(row)
+        # Mit Variablen "Je Position": eine Excel-Zeile je Position, Dokumentwerte wiederholt
+        rows = r.get("rows") or [{}]
+        for position in rows:
+            values = {**(r.get("values") or {}), **position}
+            row = [r.get("filename")]
+            for v in variables:
+                val = values.get(v["name"])
+                if v.get("type") == "date" and isinstance(val, str):
+                    try:
+                        val = date.fromisoformat(val)
+                    except ValueError:
+                        pass
+                if v.get("type") == "boolean" and isinstance(val, bool):
+                    val = "Ja" if val else "Nein"
+                row.append(val)
+            row.append({"ki": "KI", "regex": "Regex"}.get(r.get("method"), ""))
+            row.append(r.get("error") or r.get("note") or "OK")
+            ws.append(row)
 
     for idx, v in enumerate(variables, start=2):
         if v.get("type") == "date":
@@ -91,13 +94,14 @@ def build_workbook(variables: list[dict], results: list[dict]) -> bytes:
 
     # zweites Blatt: Variablendefinitionen zur Nachvollziehbarkeit
     ws2 = wb.create_sheet("Variablen")
-    ws2.append(["Name", "Typ", "Regex", "Beschreibung"])
+    ws2.append(["Name", "Typ", "Je Position", "Regex", "Beschreibung"])
     for cell in ws2[1]:
         cell.font = Font(bold=True)
     for v in variables:
-        ws2.append([v["name"], v.get("type", "text"), v.get("regex", ""), v.get("description", "")])
+        ws2.append([v["name"], v.get("type", "text"), "Ja" if v.get("per_row") else "", v.get("regex", ""),
+                    v.get("description", "")])
     ws2.column_dimensions["A"].width = 25
-    ws2.column_dimensions["C"].width = 40
-    ws2.column_dimensions["D"].width = 80
+    ws2.column_dimensions["D"].width = 40
+    ws2.column_dimensions["E"].width = 80
 
     return _save(wb)

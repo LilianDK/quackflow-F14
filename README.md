@@ -71,19 +71,21 @@ Pro Variable kann ein regulärer Ausdruck hinterlegt werden (Groß-/Kleinschreib
 nur deren Inhalt als Wert, z. B. `Rechnungsnummer:\s*(\S+)`. Datums-Variablen ohne eigenes Muster nehmen das erste Datum im
 Dokument, Variablen mit „IBAN“ im Namen die erste IBAN. Variablen ohne Muster bleiben im Regex-Modus leer.
 
-## Eigenes Antwortformat (Tabellen mit mehreren Positionen)
+## Tabellen mit mehreren Positionen
 
-Normalerweise liefert die KI je Dokument genau einen Wert pro Variable. Sollen ganze Tabellen ausgelesen werden
-(z. B. alle Positionen eines Angebots), unter „System-Prompt“ den Haken „Eigenes Antwortformat“ setzen und das
-gewünschte JSON im Prompt beschreiben, etwa:
+Unter „Variablen verwalten“ bei jeder Variable, die pro Tabellenzeile vorkommt (z. B. Leistungskategorie, Menge,
+Einzelpreis), den Haken „je Position“ setzen. Die KI liefert dann eine Liste von Positionen; jede Position wird eine
+eigene Zeile in der Ergebnistabelle und in Excel, Werte ohne Haken (z. B. Abrufnummer) stehen in jeder Zeile.
+Der „Hinweis für die KI“ je Variable und der System-Prompt erklären der KI, was gemeint ist (z. B. „netto, nicht
+brutto“ oder „Summenzeilen ignorieren“). Das Antwortformat ergänzt die App selbst, es gehört nicht in den Prompt.
 
-```json
-{"projekt_ids": ["ID1", "ID2"], "positionen": [{"leistungskategorie": "…", "menge": "10", "einzelpreis": "150.00"}]}
-```
+Für Sonderfälle gibt es unter „System-Prompt“ den Haken „Eigenes Antwortformat“: dann bestimmt allein der Prompt
+das JSON, die längste Liste von Objekten wird zu Tabellenzeilen und die Variablen werden ignoriert.
 
-Die App gibt dann kein Format vor. Die längste Liste von Objekten (hier `positionen`) wird zu Tabellenzeilen,
-alle übrigen Werte (hier `projekt_ids`) stehen in jeder Zeile. Für eine neue Dokumentart genügt ein neuer
-System-Prompt. Ohne den Haken hängt die App ihr Variablen-Format verbindlich an jeden System-Prompt an.
+## Versionsnummer
+
+Die Versionsnummer steht in `app/VERSION` und wird bei jeder Änderung hochgezählt. Im Cluster zeigt die Kopfzeile
+dahinter den Image-Tag (`sha-…`), damit sichtbar ist, welcher Stand läuft.
 
 ## Tracing mit Langfuse
 
