@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>spotter-ARC</title>
+  <script>
+    // Unterpfad-Betrieb (z. B. hinter einem Proxy unter /spotter): Alle Pfade in der App sind relativ.
+    // Ohne abschließenden Schrägstrich würden sie gegen den Elternpfad aufgelöst (/css/… statt /spotter/css/…).
+    if (!/\/$|\.html$/.test(location.pathname)) {
+      location.replace(location.pathname + "/" + location.search + location.hash);
+    }
+  </script>
+  <script>
+    // Theme vor dem ersten Rendern setzen (verhindert Aufblitzen)
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("theme"); } catch (e) {}
+      if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+  <!-- Aussehen anpassen: css/theme.css (Schrift, Abstände, Ecken, Farben) -->
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-name">spotter-ARC</span>
+    <span id="version" class="version"></span>
+  </div>
+  <nav class="nav" aria-label="Ansichten">
+    <a href="#ausschreibungen">Ausschreibungen</a>
+    <a href="#admin">Admin</a>
+  </nav>
+  <span class="spacer"></span>
+  <label class="user-switch"><span>Ansicht als</span> <select id="user" class="select"></select></label>
+  <button id="theme-toggle" class="ghost" type="button" aria-label="Farbmodus wechseln"></button>
+</header>
+
+<main id="view-tenders" class="layout">
+<div class="page-head">
+  <h1>Ausschreibungen</h1>
+  <p class="lead">Welche Ausschreibungen gerade entdeckt und für ein Angebot (Bid) evaluiert werden.</p>
+</div>
+
+<section class="work">
+  <div id="example-note" class="notice" hidden>
+    <span>Einträge mit der Kennzeichnung „Beispiel“ sind erfunden.</span>
+    <span class="spacer"></span>
+    <button id="remove-examples" class="secondary" type="button">Beispiele entfernen</button>
+  </div>
+  <div class="panel">
+    <div class="toolbar">
+      <div id="filters" class="filters" role="group" aria-label="Nach Status filtern"></div>
+      <span class="spacer"></span>
+      <input id="search" class="input" type="search" placeholder="Suchen" aria-label="Ausschreibungen durchsuchen">
+      <button id="add" class="primary" type="button">+ Ausschreibung</button>
+    </div>
+    <div id="list-msg" class="msg" role="status" hidden></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr id="head"></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p id="empty" class="hint" hidden></p>
+  </div>
+</section>
+
+<aside id="viewer" class="viewer" aria-label="Details zur Ausschreibung">
+  <div class="viewer-head"><span id="detail-heading" class="label">Details</span></div>
+  <div id="detail-empty" class="viewer-empty">
+    <strong>Nichts ausgewählt</strong>
+    Wähle in der Tabelle eine Ausschreibung, um sie anzusehen oder zu bearbeiten.
+  </div>
+  <form id="detail" class="detail" hidden novalidate>
+    <label class="wide">Titel <input name="title" class="input" maxlength="300"></label>
+    <label class="wide">Auftraggeber <input name="client" class="input" maxlength="200"></label>
+    <label>Status <select name="status" class="input"></select></label>
+    <label>Phase <select name="phase" class="input"></select></label>
+    <label class="wide">Verantwortlich <input name="owner" class="input" maxlength="200"></label>
+    <label>Abgabefrist <input name="deadline" class="input" type="date"></label>
+    <label>Entdeckt am <input name="discovered" class="input" type="date"></label>
+    <label>Volumen in Euro <input name="volume_eur" class="input" type="number" min="0" step="any"></label>
+    <label>Quelle <input name="source" class="input" maxlength="200"></label>
+    <label class="wide">Link <input name="url" class="input" type="url" maxlength="2000" placeholder="https://"></label>
+    <a id="open-link" class="wide" target="_blank" rel="noopener noreferrer" hidden>Ausschreibung öffnen</a>
+    <label class="wide">Notiz <textarea name="notes" class="input" rows="4" maxlength="10000"></textarea></label>
+    <div id="custom-inputs" class="custom wide"></div>
+    <div id="detail-msg" class="msg wide" role="status"></div>
+    <div class="foot wide">
+      <button id="delete" class="ghost" type="button">Löschen</button>
+      <span class="spacer"></span>
+      <button id="cancel" class="ghost" type="button">Abbrechen</button>
+      <button class="primary" type="submit">Speichern</button>
+    </div>
+  </form>
+</aside>
+</main>
+
+<main id="view-admin" class="layout single" hidden>
+<div class="page-head">
+  <h1>Admin</h1>
+  <p class="lead">Eigene Felder für die Ausschreibungen anlegen und festlegen, welche Testnutzer Felder sehen oder anlegen dürfen.</p>
+</div>
+<section class="work">
+  <div class="notice">Es gibt noch keine Anmeldung. Über „Ansicht als“ lassen sich die Rechte nur ausprobieren, sie schützen keine Daten.</div>
+  <div class="panel">
+    <h2>Felder</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Name</th><th scope="col">Typ</th><th scope="col">Optionen</th><th scope="col">In Tabelle</th><th scope="col"><span class="sr-only">Aktionen</span></th></tr></thead>
+      <tbody id="field-rows"></tbody>
+    </table></div>
+    <p id="fields-empty" class="hint">Noch keine eigenen Felder.</p>
+    <form id="field-form" class="inline-form" novalidate>
+      <label>Name <input name="name" class="input" maxlength="60" placeholder="z. B. Region"></label>
+      <label>Typ <select name="type" class="input"></select></label>
+      <label id="options-label" hidden>Optionen, mit Komma getrennt <input name="options" class="input" placeholder="Nord, Süd"></label>
+      <label class="check"><input name="in_table" type="checkbox" checked> In Tabelle zeigen</label>
+      <button class="primary" type="submit">Feld anlegen</button>
+      <button id="field-cancel" class="ghost" type="button" hidden>Abbrechen</button>
+    </form>
+    <p id="fields-readonly" class="hint">Dieser Nutzer darf Felder nur sehen.</p>
+    <div id="field-msg" class="msg" role="status"></div>
+  </div>
+  <div id="users-panel" class="panel">
+    <h2>Testnutzer</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Name</th><th scope="col">Recht</th><th scope="col"><span class="sr-only">Aktionen</span></th></tr></thead>
+      <tbody id="user-rows"></tbody>
+    </table></div>
+    <form id="user-form" class="inline-form" novalidate>
+      <label>Name <input name="name" class="input" maxlength="60"></label>
+      <label>Recht <select name="right" class="input"></select></label>
+      <button class="primary" type="submit">Testnutzer anlegen</button>
+    </form>
+    <div id="user-msg" class="msg" role="status"></div>
+  </div>
+</section>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
