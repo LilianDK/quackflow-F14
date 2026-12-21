@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>quackflow-F14</title>
   <script>
+    // Unterpfad-Betrieb (z. B. hinter einem Proxy unter /quackflow): Alle Pfade in der App sind relativ.
+    // Ohne abschließenden Schrägstrich würden sie gegen den Elternpfad aufgelöst (/css/… statt /quackflow/css/…).
+    if (!/\/$|\.html$/.test(location.pathname)) {
+      location.replace(location.pathname + "/" + location.search + location.hash);
+    }
+  </script>
+  <script>
     // Theme vor dem ersten Rendern setzen (verhindert Aufblitzen)
     (function () {
       var t = null;
