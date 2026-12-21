@@ -8,7 +8,7 @@ image:
     repository: docker.io/schiggyldk/quackflow-f14-app
   extractor:
     repository: docker.io/schiggyldk/quackflow-f14-extractor
-  tag: sha-1238c7f
+  tag: sha-056c628
 llm:
   baseUrl: http://ollama.ollama.svc.cluster.local:11434/v1
   model: gemma4
