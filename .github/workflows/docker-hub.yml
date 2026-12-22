@@ -4,6 +4,9 @@
 #   DOCKERHUB_TOKEN     Docker-Hub-Zugriffstoken (Account Settings > Personal access tokens, Recht "Read & Write")
 # Läuft bei jedem Push auf main (Tags "latest" und "sha-xxxxxxx") und bei Versions-Tags wie v1.1.0 (Tag "1.1.0").
 # Danach schreibt er Image-Namen und Tag in charts/quackflowf14/values-prod.yaml -> Argo CD synct (GitOps).
+# SBOM: Jedes hochgeladene Image bekommt eine SBOM-Attestierung (docker buildx imagetools inspect --format
+# '{{ json .SBOM }}' <image>), zusätzlich liegt eine CycloneDX-SBOM des fertigen Images (inkl. Debian-Pakete)
+# als Artefakt "sbom-<dienst>" am Workflow-Lauf.
 name: Docker Hub
 
 on:
@@ -55,6 +58,17 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}   # bei Pull Requests nur bauen
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          sbom: ${{ github.event_name != 'pull_request' }}          # SBOM als Attestierung am Image
+          provenance: ${{ github.event_name != 'pull_request' && 'mode=max' || 'false' }}
+
+      - name: SBOM des Images erzeugen (CycloneDX)
+        if: github.event_name != 'pull_request'
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
+          format: cyclonedx-json
+          output-file: sbom-${{ matrix.service }}.cdx.json
+          artifact-name: sbom-${{ matrix.service }}.cdx.json
 
   # GitOps: neuen Tag in values-prod.yaml schreiben -> Argo CD synct automatisch
   deploy:

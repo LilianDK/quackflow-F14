@@ -248,6 +248,15 @@ extractor/                Microservice: PDF-Text auslesen und Fundstellen markie
 charts/quackflowf14/     Helm-Chart für Kubernetes (Argo CD: argocd/application.yaml)
 ```
 
+## SBOM (Software-Stückliste)
+
+- `sbom/app.cdx.json` und `sbom/extractor.cdx.json`: alle Python-Pakete (auch indirekte) mit Version, Lizenz und
+  Paket-URL im Format CycloneDX 1.6. Neu erzeugen nach jeder Änderung an einer `requirements.txt`: `tools/sbom.sh`.
+  Der Workflow `sbom.yml` meldet in Pull Requests, wenn die SBOM nicht mehr zu den `requirements.txt` passt.
+- Images auf Docker Hub: Jedes Image trägt eine SBOM-Attestierung (inkl. Betriebssystem-Paketen), abrufbar mit
+  `docker buildx imagetools inspect --format '{{ json .SBOM }}' <image>`. Zusätzlich hängt an jedem Lauf des
+  Workflows „Docker Hub“ eine CycloneDX-SBOM pro Image als Artefakt (`sbom-app.cdx.json`, `sbom-extractor.cdx.json`).
+
 ## Lizenz
 
 MIT, siehe [LICENSE](LICENSE).
