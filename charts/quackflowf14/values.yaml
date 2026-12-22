@@ -7,7 +7,7 @@ image:
     repository: docker.io/schiggyldk/quackflow-f14-app
   extractor:
     repository: docker.io/schiggyldk/quackflow-f14-extractor
-  tag: sha-f0ba1ca
+  tag: sha-2adf454
   pullPolicy: IfNotPresent
 imagePullSecrets: []
 # Verbindung zur KI (OpenAI-kompatibel, z. B. Ollama oder vLLM im Cluster).
