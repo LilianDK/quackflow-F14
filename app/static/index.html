@@ -31,10 +31,19 @@
 <header class="topbar">
   <div class="brand">
     <span class="brand-name">quackflow-F14</span>
-    <span id="version" class="version"></span>
+    <span class="version-line"><span id="version" class="version"></span>
+    <button id="notes-open" class="info-btn" type="button" title="Release Notes" aria-label="Release Notes anzeigen">i</button></span>
   </div>
   <button id="theme-toggle" class="ghost" type="button" aria-label="Farbmodus wechseln"></button>
 </header>
+
+<dialog id="notes" class="notes-dialog" aria-labelledby="notes-title">
+  <div class="notes-head">
+    <h2 id="notes-title">Release Notes</h2>
+    <button id="notes-close" class="icon" type="button" aria-label="Schließen">✕</button>
+  </div>
+  <div id="notes-body" class="notes-body"></div>
+</dialog>
 
 <main class="layout">
 <div class="page-head">

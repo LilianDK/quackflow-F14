@@ -21,7 +21,7 @@ export async function checkHealth() {
   const box = $("health");
   try {
     const h = await api.health();
-    if (h.version) $("version").textContent = "v" + h.version + (h.build ? ` · ${h.build}` : "");
+    if (h.version) $("version").textContent = "v" + h.version;
     const { warn, html } = message(h);
     box.className = "notice" + (warn ? " warn" : "");
     box.innerHTML = html;

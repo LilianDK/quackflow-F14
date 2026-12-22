@@ -62,6 +62,13 @@ async def health():
 
 
 # ---------- Einstellungen ----------
+@app.get("/api/release-notes")
+def release_notes():
+    """Inhalt von app/RELEASE_NOTES.md für das Info-Fenster in der Kopfzeile."""
+    path = Path(__file__).parent / "RELEASE_NOTES.md"
+    return {"version": VERSION, "markdown": path.read_text(encoding="utf-8") if path.exists() else ""}
+
+
 @app.get("/api/variables")
 def get_variables():
     return storage.load_variables()
