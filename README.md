@@ -257,14 +257,7 @@ tools/mock_llm.py         Fake-KI-Server für lokale Tests ohne Modell
 charts/quackflowf14/     Helm-Chart für Kubernetes (Argo CD: argocd/application.yaml)
 ```
 
-## Tests
 
-```bash
-cd app && pip install -r requirements-dev.txt && python -m pytest
-cd extractor && pip install -r requirements-dev.txt && python -m pytest
-```
-
-Die Tests laufen ohne echte KI und ohne Docker; sie laufen auch automatisch bei jedem Push (`.github/workflows/tests.yml`).
 
 ## Lizenz
 
