@@ -78,10 +78,11 @@ eigene Zeile in der Ergebnistabelle und in Excel, Werte ohne Haken (z. B. Abrufn
 Der „Hinweis für die KI“ je Variable und der System-Prompt erklären der KI, was gemeint ist (z. B. „netto, nicht
 brutto“ oder „Summenzeilen ignorieren“). Das Antwortformat ergänzt die App selbst, es gehört nicht in den Prompt.
 
-## Versionsnummer
+## Versionsnummer und Release Notes
 
-Die Versionsnummer steht in `app/VERSION` und wird bei jeder Änderung hochgezählt. Im Cluster zeigt die Kopfzeile
-dahinter den Image-Tag (`sha-…`), damit sichtbar ist, welcher Stand läuft.
+Die Versionsnummer steht in `app/VERSION` und wird bei jeder Änderung hochgezählt. Die Release Notes stehen in
+`app/RELEASE_NOTES.md` (neueste Version oben, `## <Version>` als Überschrift, Stichpunkte mit `- `). Sie erscheinen
+in der App beim Klick auf das Info-Symbol neben der Versionsnummer.
 
 ## Tracing mit Langfuse
 
