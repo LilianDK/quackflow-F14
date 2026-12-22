@@ -83,11 +83,8 @@
         <span class="acc-caret">▸</span> System-Prompt <span id="prompt-state" class="acc-meta label">Standard</span>
       </button>
       <div id="prompt-box" class="acc-body" hidden>
-        <p class="hint">Dieser Text geht bei jedem Dokument als System-Prompt an die KI. Normalerweise ergänzt die App die Liste der Variablen und das Antwortformat automatisch. Hier gehören Erklärungen zum Dokument hin, z. B. welche Tabelle gemeint ist und welche Zeilen ignoriert werden sollen. Mit „Eigenes Antwortformat“ bestimmt allein dieser Text, welches JSON die KI liefert, die Variablen werden dann nicht verwendet.</p>
+        <p class="hint">Dieser Text geht bei jedem Dokument als System-Prompt an die KI. Normalerweise ergänzt die App die Liste der Variablen und das Antwortformat automatisch. Hier gehören Erklärungen zum Dokument hin, z. B. welche Tabelle gemeint ist und welche Zeilen ignoriert werden sollen.  Die Spalten der Ergebnistabelle sind immer die Variablen.</p>
         <textarea id="prompt-text" class="input mono prompt-text" rows="6" spellcheck="false" aria-label="System-Prompt"></textarea>
-        <div class="checks">
-          <label><input id="prompt-free" type="checkbox"> Eigenes Antwortformat: Das JSON-Format steht im System-Prompt, die Variablen werden ignoriert</label>
-        </div>
         <div id="prompt-msg" class="msg"></div>
         <div class="panel-foot">
           <button id="prompt-reset" class="ghost">Auf Standard zurücksetzen</button>

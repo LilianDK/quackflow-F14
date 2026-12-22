@@ -26,7 +26,7 @@ export const api = {
   getVariables: () => request("api/variables"),
   saveVariables: (variables) => request("api/variables", json("PUT", variables)),
   getSystemPrompt: () => request("api/system-prompt"),
-  saveSystemPrompt: (prompt, free_format) => request("api/system-prompt", json("PUT", { prompt, free_format })),
+  saveSystemPrompt: (prompt) => request("api/system-prompt", json("PUT", { prompt })),
   unzip: (file) => request("api/unzip", form({ file })),
   process: (file, method) => request("api/process", form({ file, method })),
 

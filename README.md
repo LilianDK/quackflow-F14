@@ -78,9 +78,6 @@ eigene Zeile in der Ergebnistabelle und in Excel, Werte ohne Haken (z. B. Abrufn
 Der „Hinweis für die KI“ je Variable und der System-Prompt erklären der KI, was gemeint ist (z. B. „netto, nicht
 brutto“ oder „Summenzeilen ignorieren“). Das Antwortformat ergänzt die App selbst, es gehört nicht in den Prompt.
 
-Für Sonderfälle gibt es unter „System-Prompt“ den Haken „Eigenes Antwortformat“: dann bestimmt allein der Prompt
-das JSON, die längste Liste von Objekten wird zu Tabellenzeilen und die Variablen werden ignoriert.
-
 ## Versionsnummer
 
 Die Versionsnummer steht in `app/VERSION` und wird bei jeder Änderung hochgezählt. Im Cluster zeigt die Kopfzeile
@@ -236,7 +233,6 @@ app/                      Haupt-API und Oberfläche
   archive.py              PDFs aus ZIP-Archiven holen
   extractor_client.py     Aufrufe an den Extractor
   storage.py              Variablen und System-Prompt speichern
-  flatten.py              freies KI-JSON in Tabellenzeilen umwandeln
   models.py               Datenmodelle der API
   excel.py                Excel-Export
   tracing.py              optionales Langfuse-Tracing

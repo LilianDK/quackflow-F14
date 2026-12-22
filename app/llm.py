@@ -222,29 +222,6 @@ def _read_cells(raw: dict, variables: list[dict]) -> tuple[dict, dict]:
     return values, quotes
 
 
-async def extract_free(text: str, system_prompt: str, s) -> tuple[object, dict]:
-    """Freies Format: Der System-Prompt bestimmt die JSON-Struktur, die App gibt nichts vor.
-    Liefert (JSON der KI, Info)."""
-    user = ("DOKUMENT:\n\"\"\"\n" + text[: config.LLM_MAX_CHARS] + "\n\"\"\"\n\n"
-            "AUFGABE: Wende deine Anweisungen auf das Dokument oben an. Antworte nur mit JSON im dort beschriebenen Format.")
-    payload = {"model": s.model, "temperature": config.LLM_TEMPERATURE,
-               "messages": [{"role": "system", "content": system_prompt}, {"role": "user", "content": user}]}
-    if s.json_mode:
-        payload["response_format"] = {"type": "json_object"}
-    with tracing.observe(
-        "llm-extract-free", as_type="generation", model=s.model,
-        model_parameters={"temperature": config.LLM_TEMPERATURE, "json_mode": s.json_mode},
-        input=tracing.content(payload["messages"]),
-        metadata={"text_chars": len(text), "truncated": len(text) > config.LLM_MAX_CHARS},
-    ) as gen:
-        async with httpx.AsyncClient(timeout=config.LLM_TIMEOUT, verify=s.verify_ssl) as client:
-            data = await _complete(client, s, payload)
-        content = data["choices"][0]["message"].get("content") or ""
-        usage = data.get("usage") or {}
-        gen.update(output=tracing.content(content))
-    return parse_any_json(content), {"raw": content, "prompt_tokens": usage.get("prompt_tokens")}
-
-
 async def _complete(client: httpx.AsyncClient, s, payload: dict) -> dict:
     resp = await client.post(f"{s.base_url}/chat/completions", json=payload, headers=_headers(s))
     if resp.status_code in (400, 422) and payload.get("response_format", {}).get("type") == "json_schema":

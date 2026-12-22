@@ -76,8 +76,7 @@ def put_variables(variables: list[Variable]):
 
 
 def _prompt_response() -> dict:
-    return {"prompt": storage.load_system_prompt(), "default": llm.DEFAULT_SYSTEM_PROMPT,
-            "free_format": storage.load_free_format()}
+    return {"prompt": storage.load_system_prompt(), "default": llm.DEFAULT_SYSTEM_PROMPT}
 
 
 @app.get("/api/system-prompt")
@@ -89,7 +88,6 @@ def get_system_prompt():
 def put_system_prompt(body: SystemPrompt):
     """Leerer Text setzt auf den Standard zurück."""
     storage.save_system_prompt(body.prompt)
-    storage.save_free_format(body.free_format)
     return _prompt_response()
 
 
@@ -109,7 +107,7 @@ async def unzip(file: UploadFile = File(...)):
 async def process(file: UploadFile = File(...), method: Method = Form("auto")):
     """Ein PDF verarbeiten (mit Langfuse-Trace, falls aktiviert)."""
     variables = storage.load_variables()
-    if not variables and not storage.load_free_format():
+    if not variables:
         raise HTTPException(400, "Bitte zuerst mindestens eine Variable definieren.")
     data = await read_upload(file)
     with tracing.observe("process-pdf", input={"filename": file.filename, "method": method}) as span:
