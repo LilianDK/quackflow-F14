@@ -2,7 +2,7 @@
 import { $, esc } from "./dom.js";
 import { api } from "./api.js";
 
-/** Einfaches Markdown: "## Version" als Überschrift, "- " als Stichpunkt, sonst Absatz. */
+/** Einfaches Markdown: "## Abschnitt", "### Unterabschnitt", "- " als Stichpunkt, sonst Absatz. */
 function render(markdown) {
   const text = markdown.replace(/<!--[\s\S]*?-->/g, "");
   let html = "", list = false;
@@ -12,6 +12,7 @@ function render(markdown) {
     if (!item && list) { html += "</ul>"; list = false; }
     if (!line || line.startsWith("# ")) continue;
     if (line.startsWith("## ")) html += `<h3>${esc(line.slice(3))}</h3>`;
+    else if (line.startsWith("### ")) html += `<h4>${esc(line.slice(4))}</h4>`;
     else if (item) { if (!list) { html += "<ul>"; list = true; } html += `<li>${esc(item[1])}</li>`; }
     else html += `<p>${esc(line)}</p>`;
   }

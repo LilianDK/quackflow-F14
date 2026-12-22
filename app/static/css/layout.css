@@ -32,7 +32,9 @@
 .notes-head { display: flex; justify-content: space-between; align-items: center; padding: var(--space-4) var(--space-5); border-bottom: var(--border-width) solid var(--line); }
 .notes-head h2 { margin: 0; font-size: var(--text-lg, 1.1rem); }
 .notes-body { padding: var(--space-2) var(--space-5) var(--space-5); overflow: auto; max-height: calc(80vh - 64px); }
-.notes-body h3 { margin: var(--space-4) 0 var(--space-1); font-family: var(--font-mono); font-size: var(--text-sm); }
+.notes-body h3 { margin: var(--space-5) 0 var(--space-2); font-size: var(--text-lg); }
+.notes-body h4 { margin: var(--space-4) 0 var(--space-1); font-family: var(--font-mono); font-size: var(--text-sm); }
+.notes-body p { margin: 0 0 var(--space-2); line-height: 1.55; }
 .notes-body ul { margin: 0; padding-left: 1.2em; }
 .notes-body li { margin: 2px 0; line-height: 1.5; }
 .topbar button.ghost { color: var(--topbar-text); border-color: rgba(255, 255, 255, 0.25); }
