@@ -66,19 +66,6 @@
   .var-head span:nth-child(4), .var-head span:nth-child(5) { display: none; }
 }
 
-/* ---------- Formulare und Schalter ---------- */
-.form-grid { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: var(--space-3) var(--space-4); align-items: center; }
-.form-grid > label { font-size: var(--text-md); font-weight: var(--weight-bold); }
-.with-button { display: flex; gap: var(--space-2); }
-.with-button button { white-space: nowrap; }
-.checks { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-sm); color: var(--muted); }
-.checks label { display: flex; gap: var(--space-2); align-items: baseline; }
-@media (max-width: 640px) {
-  .form-grid { grid-template-columns: 1fr; gap: var(--space-1); }
-  .form-grid > span:empty { display: none; }
-  .with-button { flex-direction: column; }
-}
-
 /* ---------- System-Prompt ---------- */
 .prompt-text { min-height: 120px; resize: vertical; padding: 10px var(--space-3); line-height: 1.5; }
 

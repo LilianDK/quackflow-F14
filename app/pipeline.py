@@ -1,6 +1,7 @@
 """Verarbeitung eines PDFs: Text auslesen -> Werte finden (KI oder Regex) -> Fundstellen markieren."""
 import base64
 import re
+from dataclasses import dataclass, field
 
 import httpx
 
@@ -10,77 +11,51 @@ import storage
 import tracing
 from regex_extract import extract_rows_with_regex, extract_with_regex
 
+# Typische Kontextgrößen von Ollama und Co.: steht die Prompt-Länge genau darauf, wurde abgeschnitten
+_CONTEXT_SIZES = {2048, 4096, 8192, 16384, 32768}
+
+
+@dataclass
+class Extraction:
+    """Gefundene Werte eines Dokuments."""
+    values: dict                                  # Variablen je Dokument
+    quotes: dict                                  # Fundstellen dazu
+    rows: list = field(default_factory=list)      # Positionen: [{"values", "quotes"}] (Variablen "je Position")
+    method: str = "ki"
+    notes: list = field(default_factory=list)
+
+    def note(self, text: str | None) -> None:
+        if text:
+            self.notes.append(text)
+
 
 async def process_pdf(filename: str, data: bytes, method: str, variables: list[dict]) -> dict:
-    """method: "ki" = nur KI, "regex" = nur reguläre Ausdrücke, "auto" = KI, bei Ausfall Regex."""
+    """method: "ki" = nur KI, "regex" = nur reguläre Ausdrücke, "auto" = KI, Lücken und Ausfälle per Regex."""
     result = {"filename": filename, "values": None, "rows": None, "error": None,
               "page_count": None, "method": None, "note": None, "found": []}
 
     # 1) Text auslesen
-    with tracing.observe("pdf-extract", input={"filename": filename, "bytes": len(data)}) as span:
-        try:
-            extracted = await extractor_client.extract_text(filename, data)
-        except extractor_client.ExtractorError as exc:
-            span.update(level="ERROR", status_message=str(exc))
-            result["error"] = str(exc)
-            return result
-        span.update(output={"page_count": extracted["page_count"], "char_count": extracted["char_count"]})
-    result["page_count"] = extracted["page_count"]
-    if extracted["char_count"] == 0:
+    try:
+        text, result["page_count"] = await _read_text(filename, data)
+    except extractor_client.ExtractorError as exc:
+        result["error"] = str(exc)
+        return result
+    if not text:
         result["error"] = "Kein Text im PDF gefunden (evtl. eingescanntes Dokument ohne Textebene)."
         return result
 
     # 2) Werte finden
-    text = extracted["text"]
-    doc_vars, row_vars = llm.split_variables(variables)
-    quotes: dict = {}
-    row_items: list = []  # [{"values", "quotes"}] je Tabellenzeile (Variablen "Je Position")
-    ki_error = None
-    if method in ("ki", "auto"):
-        try:
-            result["values"], quotes, info = await llm.extract_variables(
-                text, variables, storage.load_system_prompt(), storage.load_llm_settings())
-            row_items = info["rows"]
-            result["method"] = "ki"
-            result["note"] = _ki_hint(result["values"], info)
-        except (httpx.HTTPError, ValueError, KeyError) as exc:  # Netzwerk-, HTTP- oder JSON-Fehler der KI
-            ki_error = llm.error_text(exc)
-        if ki_error and method == "ki":
-            result["error"] = ki_error
-            return result
-    if method == "regex" or ki_error:
-        with tracing.observe("regex-extract", input={"variables": [v["name"] for v in variables]}) as span:
-            result["values"], quotes = extract_with_regex(text, doc_vars)
-            row_items = extract_rows_with_regex(text, row_vars)
-            span.update(output=tracing.content(result["values"]))
-        result["method"] = "regex"
-        if ki_error:
-            result["note"] = f"{ki_error}. Ersatzweise per Regex ausgelesen."
-    elif method == "auto":
-        # Automatisch: was die KI nicht gefunden hat, per Regex ergänzen
-        missing = [v for v in doc_vars if result["values"].get(v["name"]) is None]
-        if missing:
-            regex_values, regex_quotes = extract_with_regex(text, missing)
-            filled = [name for name, value in regex_values.items() if value is not None]
-            for name in filled:
-                result["values"][name], quotes[name] = regex_values[name], regex_quotes.get(name)
-            if filled:
-                result["note"] = " ".join(filter(None, [result["note"], f"Per Regex ergänzt: {', '.join(filled)}."]))
-        if row_vars and not row_items:
-            row_items = extract_rows_with_regex(text, row_vars)
-            if row_items:
-                result["note"] = " ".join(filter(None, [result["note"], "Positionen per Regex ergänzt."]))
-    if row_vars:
-        result["rows"] = [r["values"] for r in row_items]
+    try:
+        found = await _find_values(text, method, variables)
+    except _KIError as exc:
+        result["error"] = str(exc)
+        return result
+    _, row_vars = llm.split_variables(variables)
+    result.update(values=found.values, method=found.method, note=" ".join(found.notes) or None,
+                  rows=[r["values"] for r in found.rows] if row_vars else None)
 
     # 3) Fundstellen im PDF orange markieren (optional: ohne Markierung bleibt das Ergebnis gültig)
-    items = [{"name": v["name"], "quote": quotes.get(v["name"]), "value": result["values"].get(v["name"])}
-             for v in doc_vars if result["values"].get(v["name"]) is not None]
-    for r in row_items:
-        items += [{"name": v["name"], "quote": r["quotes"].get(v["name"]), "value": r["values"].get(v["name"])}
-                  for v in row_vars if r["values"].get(v["name"]) is not None]
-    # sehr kurze Zahlen (Menge "1", Position "2") kämen überall im Dokument vor: nicht markieren
-    items = [i for i in items if not _tiny(i["quote"] if i["quote"] is not None else i["value"])]
+    items = _highlight_items(found, variables)
     if items:
         with tracing.observe("pdf-highlight", input={"variables": [i["name"] for i in items]}) as span:
             try:
@@ -92,12 +67,83 @@ async def process_pdf(filename: str, data: bytes, method: str, variables: list[d
     return result
 
 
+async def _read_text(filename: str, data: bytes) -> tuple[str, int]:
+    """(Text, Seitenzahl). Text ist leer, wenn das PDF keine Textebene hat."""
+    with tracing.observe("pdf-extract", input={"filename": filename, "bytes": len(data)}) as span:
+        try:
+            extracted = await extractor_client.extract_text(filename, data)
+        except extractor_client.ExtractorError as exc:
+            span.update(level="ERROR", status_message=str(exc))
+            raise
+        span.update(output={"page_count": extracted["page_count"], "char_count": extracted["char_count"]})
+    return (extracted["text"] if extracted["char_count"] else ""), extracted["page_count"]
+
+
+class _KIError(Exception):
+    """KI ausgefallen und Methode "nur KI": kein Ersatz per Regex."""
+
+
+async def _find_values(text: str, method: str, variables: list[dict]) -> Extraction:
+    if method == "regex":
+        return _with_regex(text, variables)
+    try:
+        found = await _with_ki(text, variables)
+    except (httpx.HTTPError, ValueError, KeyError) as exc:  # Netzwerk-, HTTP- oder JSON-Fehler der KI
+        if method == "ki":
+            raise _KIError(llm.error_text(exc))
+        found = _with_regex(text, variables)
+        found.note(f"{llm.error_text(exc)}. Ersatzweise per Regex ausgelesen.")
+        return found
+    if method == "auto":
+        _fill_gaps_with_regex(found, text, variables)
+    return found
+
+
+async def _with_ki(text: str, variables: list[dict]) -> Extraction:
+    values, quotes, info = await llm.extract_variables(
+        text, variables, storage.load_system_prompt(), storage.load_llm_settings())
+    found = Extraction(values, quotes, info["rows"])
+    found.note(_ki_hint(values, info))
+    return found
+
+
+def _with_regex(text: str, variables: list[dict]) -> Extraction:
+    doc_vars, row_vars = llm.split_variables(variables)
+    with tracing.observe("regex-extract", input={"variables": [v["name"] for v in variables]}) as span:
+        values, quotes = extract_with_regex(text, doc_vars)
+        span.update(output=tracing.content(values))
+    return Extraction(values, quotes, extract_rows_with_regex(text, row_vars), method="regex")
+
+
+def _fill_gaps_with_regex(found: Extraction, text: str, variables: list[dict]) -> None:
+    """Automatisch: was die KI nicht gefunden hat, per Regex ergänzen."""
+    doc_vars, row_vars = llm.split_variables(variables)
+    missing = [v for v in doc_vars if found.values.get(v["name"]) is None]
+    if missing:
+        values, quotes = extract_with_regex(text, missing)
+        filled = [name for name, value in values.items() if value is not None]
+        for name in filled:
+            found.values[name], found.quotes[name] = values[name], quotes.get(name)
+        if filled:
+            found.note(f"Per Regex ergänzt: {', '.join(filled)}.")
+    if row_vars and not found.rows:
+        found.rows = extract_rows_with_regex(text, row_vars)
+        if found.rows:
+            found.note("Positionen per Regex ergänzt.")
+
+
+def _highlight_items(found: Extraction, variables: list[dict]) -> list[dict]:
+    """Was im PDF markiert werden soll: [{name, quote, value}]."""
+    doc_vars, row_vars = llm.split_variables(variables)
+    cells = [(doc_vars, found.values, found.quotes)] + [(row_vars, r["values"], r["quotes"]) for r in found.rows]
+    items = [{"name": v["name"], "quote": quotes.get(v["name"]), "value": values.get(v["name"])}
+             for vars_, values, quotes in cells for v in vars_ if values.get(v["name"]) is not None]
+    # sehr kurze Zahlen (Menge "1", Position "2") kämen überall im Dokument vor: nicht markieren
+    return [i for i in items if not _tiny(i["quote"] if i["quote"] is not None else i["value"])]
+
+
 def _tiny(value) -> bool:
     return bool(re.fullmatch(r"\d{1,2}([.,]0+)?", str(value).strip()))
-
-
-# Typische Kontextgrößen von Ollama und Co.: steht die Prompt-Länge genau darauf, wurde abgeschnitten
-_CONTEXT_SIZES = {2048, 4096, 8192, 16384, 32768}
 
 
 def _ki_hint(values: dict, info: dict) -> str | None:

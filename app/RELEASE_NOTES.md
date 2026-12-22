@@ -3,6 +3,10 @@
 <!-- Hier pflegen: neueste Version oben. "## <Version>" als Überschrift, darunter Stichpunkte mit "- ".
      Der Text erscheint in der App beim Klick auf das Info-Symbol neben der Versionsnummer. -->
 
+## 1.12.0
+- Code aufgeräumt und in kleinere Module aufgeteilt, automatische Tests für App und Extractor
+- Regex: IBAN mit Leerzeichen wird vollständig erkannt
+
 ## 1.11.0
 - Info-Symbol neben der Versionsnummer zeigt diese Release Notes
 

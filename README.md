@@ -228,15 +228,19 @@ Nach einer Änderung `docker compose up -d --build` ausführen und die Seite neu
 app/                      Haupt-API und Oberfläche
   main.py                 API-Endpunkte
   pipeline.py             ein PDF verarbeiten: Text -> KI oder Regex -> Markierung
-  llm.py                  Anbindung an die interne KI-Infrastruktur
+  llm/prompts.py          was an die KI geht (System-Prompt, Aufgabe, Antwortschema)
+  llm/answer.py           was zurückkommt (JSON lösen, Werte den Variablen zuordnen)
+  llm/client.py           HTTP-Aufrufe an die KI, Verbindungstest, Fehlertexte
   regex_extract.py        Extraktion ohne KI
   value_types.py          Variablentypen und Umwandlung der Werte
   archive.py              PDFs aus ZIP-Archiven holen
   extractor_client.py     Aufrufe an den Extractor
-  storage.py              Variablen und System-Prompt speichern
+  storage.py              Variablen und System-Prompt speichern, KI-Verbindung aus der .env
   models.py               Datenmodelle der API
   excel.py                Excel-Export
   tracing.py              optionales Langfuse-Tracing
+  VERSION, RELEASE_NOTES.md  Versionsnummer und Release Notes (Info-Symbol in der Kopfzeile)
+  tests/                  Tests (KI und Extractor werden simuliert)
   static/
     index.html            Seitenaufbau
     css/theme.css         Design-Stellschrauben
@@ -246,8 +250,21 @@ app/                      Haupt-API und Oberfläche
     js/main.js            Einstieg, lädt die übrigen Module
     js/*.js               je Bereich ein Modul (variables, prompt, upload, results, viewer …)
 extractor/                Microservice: PDF-Text auslesen und Fundstellen markieren
+  main.py                 API-Endpunkte (/extract, /highlight)
+  highlight.py            Fundstellen suchen und orange markieren
+  tests/                  Tests mit erzeugten Beispiel-PDFs
+tools/mock_llm.py         Fake-KI-Server für lokale Tests ohne Modell
 charts/quackflowf14/     Helm-Chart für Kubernetes (Argo CD: argocd/application.yaml)
 ```
+
+## Tests
+
+```bash
+cd app && pip install -r requirements-dev.txt && python -m pytest
+cd extractor && pip install -r requirements-dev.txt && python -m pytest
+```
+
+Die Tests laufen ohne echte KI und ohne Docker; sie laufen auch automatisch bei jedem Push (`.github/workflows/tests.yml`).
 
 ## Lizenz
 

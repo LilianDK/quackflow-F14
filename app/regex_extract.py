@@ -36,10 +36,11 @@ def extract_with_regex(text: str, variables: list[dict]) -> tuple[dict, dict]:
     values, quotes = {}, {}
     for v in variables:
         vtype = v.get("type", "text")
-        # Reihenfolge: eigenes Muster, dann "<Name>: <Wert>", dann Standard für den Typ (erstes Datum, erste IBAN)
+        # Reihenfolge: eigenes Muster, dann IBAN (bei "IBAN" im Namen), "<Name>: <Wert>", Standard für den Typ.
+        # Die IBAN zuerst, weil sie Leerzeichen enthält und "<Name>: <Wert>" sonst nur den ersten Block nähme.
         own = (v.get("regex") or "").strip()
-        patterns = [own] if own else [name_pattern(v["name"], vtype),
-                                      IBAN_PATTERN if "iban" in v["name"].lower() else None,
+        patterns = [own] if own else [IBAN_PATTERN if "iban" in v["name"].lower() else None,
+                                      name_pattern(v["name"], vtype),
                                       DEFAULT_PATTERNS.get(vtype)]
         values[v["name"]], quotes[v["name"]] = None, None
         m = None
