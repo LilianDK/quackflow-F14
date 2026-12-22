@@ -26,11 +26,7 @@ export const api = {
   getVariables: () => request("api/variables"),
   saveVariables: (variables) => request("api/variables", json("PUT", variables)),
   getSystemPrompt: () => request("api/system-prompt"),
-  saveSystemPrompt: (prompt, free_format) => request("api/system-prompt", json("PUT", { prompt, free_format })),
-  getLLM: () => request("api/llm-settings"),
-  saveLLM: (settings) => request("api/llm-settings", json("PUT", settings)),
-  resetLLM: () => request("api/llm-settings", { method: "DELETE" }),
-  testLLM: (settings) => request("api/llm-settings/test", json("POST", settings)),
+  saveSystemPrompt: (prompt) => request("api/system-prompt", json("PUT", { prompt })),
   unzip: (file) => request("api/unzip", form({ file })),
   process: (file, method) => request("api/process", form({ file, method })),
 

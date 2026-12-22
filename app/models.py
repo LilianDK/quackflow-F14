@@ -36,30 +36,8 @@ class Variable(BaseModel):
 
 class SystemPrompt(BaseModel):
     prompt: str = Field(max_length=20000)
-    free_format: bool = False  # Antwortformat steht im System-Prompt statt in den Variablen
 
 
 class ExportRequest(BaseModel):
     variables: list[Variable]
     results: list[dict]
-
-
-class LLMSettingsIn(BaseModel):
-    base_url: str = Field(min_length=1, max_length=500)
-    model: str = Field(min_length=1, max_length=200)
-    api_key: str | None = None   # None = gespeicherten Schlüssel behalten, "" = Schlüssel löschen
-    json_mode: bool = True
-    verify_ssl: bool = True
-
-    @field_validator("base_url")
-    @classmethod
-    def check_url(cls, v: str) -> str:
-        v = v.strip().rstrip("/")
-        if not re.match(r"^https?://[^\s/]+", v):
-            raise ValueError("Adresse muss mit http:// oder https:// beginnen.")
-        return v
-
-    @field_validator("model")
-    @classmethod
-    def strip_model(cls, v: str) -> str:
-        return v.strip()

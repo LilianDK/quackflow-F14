@@ -62,51 +62,6 @@
   </div>
 
   <div class="acc panel">
-    <section class="acc-item" data-acc="llm">
-      <button class="acc-head" type="button" aria-expanded="false" aria-controls="llm-box">
-        <span class="acc-caret">▸</span> KI-Verbindung <span id="llm-state" class="acc-meta label">–</span>
-      </button>
-      <div id="llm-box" class="acc-body" hidden>
-        <p class="hint">Hier wird das Sprachmodell angeschlossen, z. B. ein lokales Ollama oder LM Studio oder ein KI-Server im internen Netz. Unterstützt wird jede OpenAI-kompatible Schnittstelle. Die Einstellung gilt für alle Nutzer dieser Installation.</p>
-        <div class="form-grid">
-          <label for="llm-preset">Vorlage</label>
-          <select id="llm-preset" class="input">
-            <option value="">Eigene Adresse</option>
-            <option value="http://host.docker.internal:11434/v1">Ollama auf diesem Rechner</option>
-            <option value="http://ollama:11434/v1">Ollama im Docker-Container (Profil „ollama“)</option>
-            <option value="http://host.docker.internal:1234/v1">LM Studio auf diesem Rechner</option>
-            <option value="http://localhost:11434/v1">Ollama, App ohne Docker gestartet</option>
-          </select>
-
-          <label for="llm-url">Adresse</label>
-          <input id="llm-url" class="input mono" placeholder="http://host.docker.internal:11434/v1" spellcheck="false">
-
-          <label for="llm-model">Modell</label>
-          <div class="with-button">
-            <input id="llm-model" class="input mono" list="llm-models" placeholder="z. B. gemma4" spellcheck="false">
-            <datalist id="llm-models"></datalist>
-            <button id="llm-test" class="secondary" type="button">Verbindung testen</button>
-          </div>
-
-          <label for="llm-key">API-Schlüssel</label>
-          <input id="llm-key" class="input mono" type="password" autocomplete="off" placeholder="leer lassen, wenn nicht nötig">
-
-          <span></span>
-          <div class="checks">
-            <label><input id="llm-json" type="checkbox"> JSON-Modus (abschalten, falls der Server <code>response_format</code> nicht kennt)</label>
-            <label><input id="llm-ssl" type="checkbox"> Zertifikat prüfen (abschalten bei selbstsignierten Zertifikaten)</label>
-          </div>
-        </div>
-        <div id="llm-msg" class="msg"></div>
-        <div class="panel-foot">
-          <button id="llm-reset" class="ghost" type="button">Werte aus .env verwenden</button>
-          <span class="spacer"></span>
-          <button id="llm-cancel" class="ghost" type="button">Abbrechen</button>
-          <button id="llm-save" class="primary" type="button">Speichern</button>
-        </div>
-      </div>
-    </section>
-
     <section class="acc-item" data-acc="vars">
       <button class="acc-head" type="button" aria-expanded="false" aria-controls="vars-box">
         <span class="acc-caret">▸</span> Variablen verwalten <span id="var-count" class="badge">0</span>
@@ -128,11 +83,8 @@
         <span class="acc-caret">▸</span> System-Prompt <span id="prompt-state" class="acc-meta label">Standard</span>
       </button>
       <div id="prompt-box" class="acc-body" hidden>
-        <p class="hint">Dieser Text geht bei jedem Dokument als System-Prompt an die KI. Normalerweise ergänzt die App die Liste der Variablen und das Antwortformat automatisch. Hier gehören Erklärungen zum Dokument hin, z. B. welche Tabelle gemeint ist und welche Zeilen ignoriert werden sollen. Mit „Eigenes Antwortformat“ bestimmt allein dieser Text, welches JSON die KI liefert, die Variablen werden dann nicht verwendet.</p>
+        <p class="hint">Dieser Text geht bei jedem Dokument als System-Prompt an die KI. Normalerweise ergänzt die App die Liste der Variablen und das Antwortformat automatisch. Hier gehören Erklärungen zum Dokument hin, z. B. welche Tabelle gemeint ist und welche Zeilen ignoriert werden sollen.  Die Spalten der Ergebnistabelle sind immer die Variablen.</p>
         <textarea id="prompt-text" class="input mono prompt-text" rows="6" spellcheck="false" aria-label="System-Prompt"></textarea>
-        <div class="checks">
-          <label><input id="prompt-free" type="checkbox"> Eigenes Antwortformat: Das JSON-Format steht im System-Prompt, die Variablen werden ignoriert</label>
-        </div>
         <div id="prompt-msg" class="msg"></div>
         <div class="panel-foot">
           <button id="prompt-reset" class="ghost">Auf Standard zurücksetzen</button>

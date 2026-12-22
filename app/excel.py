@@ -28,31 +28,7 @@ def _save(wb) -> bytes:
     return buf.getvalue()
 
 
-def build_free_workbook(results: list[dict]) -> bytes:
-    """Freies Format: eine Excel-Zeile je Tabellenzeile der KI-Antwort, Werte als Text."""
-    wb = Workbook()
-    ws = wb.active
-    ws.title = "Ergebnisse"
-    columns = list(dict.fromkeys(c for r in results for c in (r.get("columns") or [])))
-    headers = ["Datei"] + columns + ["Methode", "Status"]
-    ws.append(headers)
-    _style_header(ws)
-    for r in results:
-        status = [{"ki": "KI", "regex": "Regex"}.get(r.get("method"), ""), r.get("error") or r.get("note") or "OK"]
-        for row in r.get("rows") or [{}]:
-            values = [row.get(c) for c in columns]
-            ws.append([r.get("filename")] + [", ".join(map(str, v)) if isinstance(v, list) else v for v in values]
-                      + status)
-    for col in ws.iter_cols(min_col=2, max_col=len(columns) + 1, min_row=2):
-        for c in col:
-            c.number_format = "@"  # wie vom System-Prompt gefordert als Text übernehmen
-    _finish(ws, len(headers))
-    return _save(wb)
-
-
 def build_workbook(variables: list[dict], results: list[dict]) -> bytes:
-    if any(r.get("columns") is not None for r in results):  # eigenes Antwortformat
-        return build_free_workbook(results)
     wb = Workbook()
     ws = wb.active
     ws.title = "Ergebnisse"

@@ -66,7 +66,7 @@
   .var-head span:nth-child(4), .var-head span:nth-child(5) { display: none; }
 }
 
-/* ---------- KI-Verbindung ---------- */
+/* ---------- Formulare und Schalter ---------- */
 .form-grid { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: var(--space-3) var(--space-4); align-items: center; }
 .form-grid > label { font-size: var(--text-md); font-weight: var(--weight-bold); }
 .with-button { display: flex; gap: var(--space-2); }
