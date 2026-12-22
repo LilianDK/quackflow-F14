@@ -8,17 +8,15 @@ import { initUpload } from "./upload.js";
 import { initResults, renderResults } from "./results.js";
 import { initMethod, initTheme } from "./settings.js";
 import { checkHealth } from "./health.js";
-import { initLLM, loadLLM } from "./llm.js";
 
 initTheme();
 initMethod();
 initVariables();
 initPrompt();
-initLLM();
 initUpload();
 initResults();
 
-[state.variables, state.systemPrompt] = await Promise.all([api.getVariables(), api.getSystemPrompt(), loadLLM()]);
+[state.variables, state.systemPrompt] = await Promise.all([api.getVariables(), api.getSystemPrompt()]);
 renderPromptState();
 initAccordion();   // erst nach dem Laden, damit aufgeklappte Abschnitte gefüllt werden
 renderVars();

@@ -1,6 +1,6 @@
 """Gespeicherte Einstellungen: Variablen und System-Prompt im Datenordner."""
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 
 import config
@@ -8,7 +8,6 @@ from llm import DEFAULT_SYSTEM_PROMPT
 
 VARIABLES_FILE = Path(config.DATA_DIR) / "variables.json"
 SYSTEM_PROMPT_FILE = Path(config.DATA_DIR) / "system_prompt.txt"
-LLM_FILE = Path(config.DATA_DIR) / "llm.json"
 FORMAT_FILE = Path(config.DATA_DIR) / "prompt_format.json"
 
 DEFAULT_VARIABLES = [
@@ -63,7 +62,7 @@ def save_free_format(free: bool) -> bool:
 # ---------- KI-Verbindung ----------
 @dataclass
 class LLMSettings:
-    """Verbindung zur KI. Werte aus der Oberfläche (data/llm.json) haben Vorrang vor der .env."""
+    """Verbindung zur KI, ausschließlich aus der .env bzw. den Umgebungsvariablen (im Cluster: ConfigMap/Secret)."""
     base_url: str
     model: str
     api_key: str = ""
@@ -71,25 +70,6 @@ class LLMSettings:
     verify_ssl: bool = True
 
 
-def env_llm_settings() -> LLMSettings:
-    return LLMSettings(config.LLM_BASE_URL, config.LLM_MODEL, config.LLM_API_KEY, config.LLM_JSON_MODE, config.LLM_VERIFY_SSL)
-
-
 def load_llm_settings() -> LLMSettings:
-    settings = asdict(env_llm_settings())
-    if LLM_FILE.exists():
-        saved = json.loads(LLM_FILE.read_text(encoding="utf-8"))
-        settings.update({k: v for k, v in saved.items() if k in settings and v is not None})
-    settings["base_url"] = settings["base_url"].rstrip("/")
-    return LLMSettings(**settings)
-
-
-def save_llm_settings(settings: LLMSettings) -> LLMSettings:
-    _write(LLM_FILE, json.dumps(asdict(settings), ensure_ascii=False, indent=2))
-    return load_llm_settings()
-
-
-def reset_llm_settings() -> LLMSettings:
-    """Zurück zu den Werten aus der .env."""
-    LLM_FILE.unlink(missing_ok=True)
-    return load_llm_settings()
+    return LLMSettings(config.LLM_BASE_URL.rstrip("/"), config.LLM_MODEL, config.LLM_API_KEY,
+                       config.LLM_JSON_MODE, config.LLM_VERIFY_SSL)

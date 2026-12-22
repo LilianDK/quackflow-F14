@@ -40,7 +40,6 @@ Dann http://localhost:8765 öffnen. Oben rechts zeigt die Seite, ob Extractor un
 | app       | `POST /api/process`    | PDF → Extractor → LLM → Werte          |
 | app       | `POST /api/export`     | Ergebnisse → `.xlsx`                   |
 | app       | `GET /api/health`      | Erreichbarkeit von Extractor und LLM   |
-| app       | `GET/PUT/DELETE /api/llm-settings`, `POST /api/llm-settings/test` | KI-Verbindung lesen, speichern, zurücksetzen, testen |
 | app       | `POST /api/unzip`      | ZIP → enthaltene PDFs                  |
 
 Swagger-Doku: http://localhost:8765/docs
@@ -101,9 +100,9 @@ werden keine Dokumentinhalte übertragen, nur Metadaten. Ob das Tracing aktiv is
 ## Lokales LLM anschließen
 
 Die App spricht mit jedem Server, der die OpenAI-kompatible Schnittstelle (`/v1/chat/completions`, `/v1/models`) anbietet,
-z. B. Ollama, LM Studio, vLLM oder llama.cpp. Eingestellt wird das in der Oberfläche unter **KI-Verbindung**:
-Vorlage wählen oder Adresse eintragen, Modell eintragen, **Verbindung testen** (zeigt die verfügbaren Modelle), **Speichern**.
-Die Einstellung liegt in `data/llm.json` und hat Vorrang vor der `.env`. „Werte aus .env verwenden“ setzt sie zurück.
+z. B. Ollama, LM Studio, vLLM oder llama.cpp. Eingestellt wird das ausschließlich über die `.env` bzw. Umgebungsvariablen
+(`LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`, `LLM_JSON_MODE`, `LLM_VERIFY_SSL`), im Cluster über die Helm-Werte `llm.*`.
+Die Statusbox oben zeigt, ob Server und Modell erreichbar sind.
 
 | Wo läuft das Modell? | Adresse |
 | --- | --- |
@@ -122,8 +121,6 @@ docker compose exec ollama ollama pull gemma4
 **Ollama und lange Dokumente:** Ollama arbeitet standardmäßig mit einem kleinen Kontextfenster (je nach Version 2048 bis 4096 Tokens)
 und kürzt längere Prompts ohne Fehlermeldung. Dann findet die KI kaum noch Werte. Abhilfe: Ollama mit größerem Kontext starten,
 z. B. `OLLAMA_CONTEXT_LENGTH=16384`, oder `LLM_MAX_CHARS` verkleinern. Die App zeigt in der Statusspalte einen Hinweis, wenn sie eine Kürzung erkennt.
-
-Hinweis: Ein API-Schlüssel wird im Klartext in `data/llm.json` gespeichert. Der Ordner `data/` ist von Git ausgenommen.
 
 ## Docker Hub
 
@@ -165,11 +162,11 @@ Der Chart liegt in [`charts/quackflowf14`](charts/quackflowf14), aufgebaut wie b
                   ▲
                   └── Argo CD synct ──▶ Namespace quackflowf14:
                          HTTPRoute (Plattform) ─▶ Service ─▶ Deployment app ─▶ Service ─▶ Deployment extractor
-                                                                 └─ PVC data (Variablen, System-Prompt, KI-Verbindung)
+                                                                 └─ PVC data (Variablen, System-Prompt)
 ```
 
 * **Werte für den Cluster** stehen in [`values-prod.yaml`](charts/quackflowf14/values-prod.yaml), vor allem
-  `llm.baseUrl` und `llm.model`. Die KI-Verbindung lässt sich danach auch in der Oberfläche ändern, das wird im Datenspeicher abgelegt.
+  `llm.baseUrl` und `llm.model`.
 * **Image-Tag** setzt der Workflow nach jedem Build auf `main` automatisch. Rollback = Git-Revert.
 * **Datenspeicher:** ein PVC (`persistence.*`), deshalb läuft die App mit genau einem Pod. Das PVC bleibt erhalten, wenn die App gelöscht wird.
 * **Sicherheit:** Container laufen ohne Root-Rechte mit schreibgeschütztem Dateisystem (nur `/data` und `/tmp` beschreibbar).
