@@ -13,6 +13,30 @@
 .brand { display: flex; align-items: baseline; gap: 10px; }
 .brand-name { font-size: var(--text-brand); font-weight: var(--weight-brand); letter-spacing: 0.01em; }
 .version { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--topbar-muted); }
+/* Info-Symbol genau so hoch wie die Versionsnummer */
+.version-line { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-xs); }
+.info-btn {
+  box-sizing: border-box; width: 1.3em; height: 1.3em; padding: 0; border-radius: 50%;
+  border: 1px solid var(--topbar-muted); background: transparent; color: var(--topbar-muted);
+  font: italic 700 0.8em/1 Georgia, serif; display: inline-grid; place-items: center; cursor: pointer;
+}
+.info-btn:hover { color: var(--topbar-text); border-color: var(--topbar-text); }
+
+/* ---------- Release Notes ---------- */
+.notes-dialog {
+  width: min(640px, calc(100vw - 32px)); max-height: 80vh; padding: 0;
+  border: var(--border-width) solid var(--line); border-radius: var(--radius-md);
+  background: var(--surface); color: var(--text); box-shadow: var(--panel-shadow);
+}
+.notes-dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
+.notes-head { display: flex; justify-content: space-between; align-items: center; padding: var(--space-4) var(--space-5); border-bottom: var(--border-width) solid var(--line); }
+.notes-head h2 { margin: 0; font-size: var(--text-lg, 1.1rem); }
+.notes-body { padding: var(--space-2) var(--space-5) var(--space-5); overflow: auto; max-height: calc(80vh - 64px); }
+.notes-body h3 { margin: var(--space-5) 0 var(--space-2); font-size: var(--text-lg); }
+.notes-body h4 { margin: var(--space-4) 0 var(--space-1); font-family: var(--font-mono); font-size: var(--text-sm); }
+.notes-body p { margin: 0 0 var(--space-2); line-height: 1.55; }
+.notes-body ul { margin: 0; padding-left: 1.2em; }
+.notes-body li { margin: 2px 0; line-height: 1.5; }
 .topbar button.ghost { color: var(--topbar-text); border-color: rgba(255, 255, 255, 0.25); }
 .topbar button.ghost:hover { background: rgba(255, 255, 255, 0.08); }
 

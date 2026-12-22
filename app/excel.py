@@ -6,6 +6,10 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 
+# Datum als echtes Excel-Datum, Alphanumerisch als Text (sonst macht Excel aus "00123" die Zahl 123)
+_NUMBER_FORMATS = {"date": "DD.MM.YYYY", "alnum": "@"}
+
+
 def _style_header(ws) -> None:
     for cell in ws[1]:
         cell.font = Font(bold=True, color="FFFFFF")
@@ -20,6 +24,18 @@ def _finish(ws, column_count: int) -> None:
         ws.column_dimensions[letter].width = min(max(12, width + 2), 60)
     ws.freeze_panes = "B2"
     ws.auto_filter.ref = ws.dimensions
+
+
+def _cell(value, vtype: str | None):
+    """Wert so umwandeln, dass Excel ihn richtig anzeigt."""
+    if vtype == "date" and isinstance(value, str):
+        try:
+            return date.fromisoformat(value)
+        except ValueError:
+            return value
+    if vtype == "boolean" and isinstance(value, bool):
+        return "Ja" if value else "Nein"
+    return value
 
 
 def _save(wb) -> bytes:
@@ -38,33 +54,18 @@ def build_workbook(variables: list[dict], results: list[dict]) -> bytes:
 
     for r in results:
         # Mit Variablen "Je Position": eine Excel-Zeile je Position, Dokumentwerte wiederholt
-        rows = r.get("rows") or [{}]
-        for position in rows:
+        method = {"ki": "KI", "regex": "Regex"}.get(r.get("method"), "")
+        status = r.get("error") or r.get("note") or "OK"
+        for position in r.get("rows") or [{}]:
             values = {**(r.get("values") or {}), **position}
-            row = [r.get("filename")]
-            for v in variables:
-                val = values.get(v["name"])
-                if v.get("type") == "date" and isinstance(val, str):
-                    try:
-                        val = date.fromisoformat(val)
-                    except ValueError:
-                        pass
-                if v.get("type") == "boolean" and isinstance(val, bool):
-                    val = "Ja" if val else "Nein"
-                row.append(val)
-            row.append({"ki": "KI", "regex": "Regex"}.get(r.get("method"), ""))
-            row.append(r.get("error") or r.get("note") or "OK")
-            ws.append(row)
+            ws.append([r.get("filename")] + [_cell(values.get(v["name"]), v.get("type")) for v in variables]
+                      + [method, status])
 
     for idx, v in enumerate(variables, start=2):
-        if v.get("type") == "date":
-            for cell in ws.iter_cols(min_col=idx, max_col=idx, min_row=2):
-                for c in cell:
-                    c.number_format = "DD.MM.YYYY"
-        if v.get("type") == "alnum":  # als Text, damit Excel nichts in Zahlen umwandelt
-            for cell in ws.iter_cols(min_col=idx, max_col=idx, min_row=2):
-                for c in cell:
-                    c.number_format = "@"
+        number_format = _NUMBER_FORMATS.get(v.get("type"))
+        if number_format:
+            for (c,) in ws.iter_rows(min_col=idx, max_col=idx, min_row=2):
+                c.number_format = number_format
 
     _finish(ws, len(headers))
 

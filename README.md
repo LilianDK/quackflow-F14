@@ -78,10 +78,11 @@ eigene Zeile in der Ergebnistabelle und in Excel, Werte ohne Haken (z. B. Abrufn
 Der „Hinweis für die KI“ je Variable und der System-Prompt erklären der KI, was gemeint ist (z. B. „netto, nicht
 brutto“ oder „Summenzeilen ignorieren“). Das Antwortformat ergänzt die App selbst, es gehört nicht in den Prompt.
 
-## Versionsnummer
+## Versionsnummer und Release Notes
 
-Die Versionsnummer steht in `app/VERSION` und wird bei jeder Änderung hochgezählt. Im Cluster zeigt die Kopfzeile
-dahinter den Image-Tag (`sha-…`), damit sichtbar ist, welcher Stand läuft.
+Die Versionsnummer steht in `app/VERSION` und wird bei jeder Änderung hochgezählt. Die Release Notes stehen in
+`app/RELEASE_NOTES.md` (neueste Version oben, `## <Version>` als Überschrift, Stichpunkte mit `- `). Sie erscheinen
+in der App beim Klick auf das Info-Symbol neben der Versionsnummer.
 
 ## Tracing mit Langfuse
 
@@ -227,15 +228,19 @@ Nach einer Änderung `docker compose up -d --build` ausführen und die Seite neu
 app/                      Haupt-API und Oberfläche
   main.py                 API-Endpunkte
   pipeline.py             ein PDF verarbeiten: Text -> KI oder Regex -> Markierung
-  llm.py                  Anbindung an die interne KI-Infrastruktur
+  llm/prompts.py          was an die KI geht (System-Prompt, Aufgabe, Antwortschema)
+  llm/answer.py           was zurückkommt (JSON lösen, Werte den Variablen zuordnen)
+  llm/client.py           HTTP-Aufrufe an die KI, Verbindungstest, Fehlertexte
   regex_extract.py        Extraktion ohne KI
   value_types.py          Variablentypen und Umwandlung der Werte
   archive.py              PDFs aus ZIP-Archiven holen
   extractor_client.py     Aufrufe an den Extractor
-  storage.py              Variablen und System-Prompt speichern
+  storage.py              Variablen und System-Prompt speichern, KI-Verbindung aus der .env
   models.py               Datenmodelle der API
   excel.py                Excel-Export
   tracing.py              optionales Langfuse-Tracing
+  VERSION, RELEASE_NOTES.md  Versionsnummer und Release Notes (Info-Symbol in der Kopfzeile)
+  tests/                  Tests (KI und Extractor werden simuliert)
   static/
     index.html            Seitenaufbau
     css/theme.css         Design-Stellschrauben
@@ -245,17 +250,14 @@ app/                      Haupt-API und Oberfläche
     js/main.js            Einstieg, lädt die übrigen Module
     js/*.js               je Bereich ein Modul (variables, prompt, upload, results, viewer …)
 extractor/                Microservice: PDF-Text auslesen und Fundstellen markieren
+  main.py                 API-Endpunkte (/extract, /highlight)
+  highlight.py            Fundstellen suchen und orange markieren
+  tests/                  Tests mit erzeugten Beispiel-PDFs
+tools/mock_llm.py         Fake-KI-Server für lokale Tests ohne Modell
 charts/quackflowf14/     Helm-Chart für Kubernetes (Argo CD: argocd/application.yaml)
 ```
 
-## SBOM (Software-Stückliste)
 
-- `sbom/app.cdx.json` und `sbom/extractor.cdx.json`: alle Python-Pakete (auch indirekte) mit Version, Lizenz und
-  Paket-URL im Format CycloneDX 1.6. Neu erzeugen nach jeder Änderung an einer `requirements.txt`: `tools/sbom.sh`.
-  Der Workflow `sbom.yml` meldet in Pull Requests, wenn die SBOM nicht mehr zu den `requirements.txt` passt.
-- Images auf Docker Hub: Jedes Image trägt eine SBOM-Attestierung (inkl. Betriebssystem-Paketen), abrufbar mit
-  `docker buildx imagetools inspect --format '{{ json .SBOM }}' <image>`. Zusätzlich hängt an jedem Lauf des
-  Workflows „Docker Hub“ eine CycloneDX-SBOM pro Image als Artefakt (`sbom-app.cdx.json`, `sbom-extractor.cdx.json`).
 
 ## Lizenz
 
