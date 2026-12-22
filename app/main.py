@@ -1,10 +1,10 @@
 """quackflow-F14 · Haupt-API: Web-Oberfläche, Einstellungen, Verarbeitung und Excel-Export.
 
 Aufbau:
-  storage.py           Variablen und System-Prompt speichern
+  storage.py           Variablen und System-Prompt speichern, KI-Verbindung aus der .env
   pipeline.py          ein PDF verarbeiten (Extractor -> KI oder Regex -> Markierung)
   extractor_client.py  Aufrufe an den Extractor-Microservice
-  llm.py               Aufrufe an die interne KI-Infrastruktur
+  llm/                 Aufrufe an die interne KI-Infrastruktur (Prompt, Antwort, HTTP)
   regex_extract.py     Extraktion ohne KI
   archive.py           PDFs aus ZIP-Archiven holen
   excel.py             Excel-Datei bauen
@@ -12,6 +12,7 @@ Aufbau:
 """
 import base64
 import os
+from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -29,16 +30,20 @@ from excel import build_workbook
 from models import ExportRequest, Method, SystemPrompt, Variable
 from pipeline import process_pdf
 
-# Versionsnummer steht in app/VERSION (bei jeder Änderung hochzählen), dazu im Cluster der Image-Tag (sha-…)
-VERSION = (Path(__file__).parent / "VERSION").read_text(encoding="utf-8").strip()
-BUILD = os.getenv("APP_BUILD", "").strip()
-app = FastAPI(title="quackflow-F14", version=VERSION)
+HERE = Path(__file__).parent
+# Versionsnummer steht in app/VERSION (bei jeder Änderung hochzählen), Release Notes in app/RELEASE_NOTES.md
+VERSION = (HERE / "VERSION").read_text(encoding="utf-8").strip()
+BUILD = os.getenv("APP_BUILD", "").strip()  # im Cluster der Image-Tag (sha-…), nur in /api/health
 MAX_BYTES = config.MAX_UPLOAD_MB * 1024 * 1024
 
 
-@app.on_event("shutdown")
-def _flush_traces():
-    tracing.flush()
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    yield
+    tracing.flush()  # offene Langfuse-Traces beim Beenden senden
+
+
+app = FastAPI(title="quackflow-F14", version=VERSION, lifespan=lifespan)
 
 
 async def read_upload(file: UploadFile) -> bytes:
@@ -65,7 +70,7 @@ async def health():
 @app.get("/api/release-notes")
 def release_notes():
     """Inhalt von app/RELEASE_NOTES.md für das Info-Fenster in der Kopfzeile."""
-    path = Path(__file__).parent / "RELEASE_NOTES.md"
+    path = HERE / "RELEASE_NOTES.md"
     return {"version": VERSION, "markdown": path.read_text(encoding="utf-8") if path.exists() else ""}
 
 
@@ -150,4 +155,4 @@ async def no_stale_static(request, call_next):
     return response
 
 
-app.mount("/", StaticFiles(directory=Path(__file__).parent / "static", html=True), name="static")
+app.mount("/", StaticFiles(directory=HERE / "static", html=True), name="static")
