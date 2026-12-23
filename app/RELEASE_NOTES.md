@@ -6,7 +6,7 @@
 
 ## Zusammenfassung
 
-quackflow-F14 liest Werte aus PDF-Dokumenten aus. Anwender:innen legen fest, welche Werte gesucht werden (Variablen), laden PDFs oder ZIP-Archive hoch und erhalten eine Ergebnistabelle, die gefundenen Stellen orange markiert im PDF und einen Excel-Export. Die Extraktion läuft über ein KI-Modell auf der internen Infrastruktur oder ohne KI über Suchmuster (reguläre Ausdrücke). Tabellen mit mehreren Positionen werden Zeile für Zeile ausgelesen. Die Anwendung besteht aus einer Web-App und einem Microservice für PDFs und wird als Docker-Images per Helm und Argo CD in Kubernetes betrieben. Eine Anbindung an eine Public Cloud besteht nicht.
+quackflow-F14 liest Werte aus PDF-Dokumenten aus. Anwender:innen legen fest, welche Werte gesucht werden (Variablen), speichern diese Einstellungen als Profil je Kunde, laden PDFs oder ZIP-Archive hoch und erhalten eine Ergebnistabelle, die gefundenen Stellen orange markiert im PDF und einen Excel-Export. Die Extraktion läuft über ein KI-Modell auf der internen Infrastruktur oder ohne KI über Suchmuster (reguläre Ausdrücke). Tabellen mit mehreren Positionen werden Zeile für Zeile ausgelesen. Die Anwendung besteht aus einer Web-App und einem Microservice für PDFs und wird als Docker-Images per Helm und Argo CD in Kubernetes betrieben. Eine Anbindung an eine Public Cloud besteht nicht.
 
 ## Funktionen als User Stories
 
@@ -30,6 +30,7 @@ quackflow-F14 liest Werte aus PDF-Dokumenten aus. Anwender:innen legen fest, wel
 ### Extraction Profile
 - Als Anwender:in möchte ich Variablen und System-Prompt als Profil mit Kunde, Name, Beschreibung, Ersteller, Datum und erprobtem LLM speichern, damit ich sie für dieselbe Art von PDF wiederverwenden kann.
 - Als Anwender:in möchte ich gespeicherte Profile aller Kolleg:innen nach Kunde, Name oder Variable durchsuchen und laden, damit ich zu meinen PDFs schnell die passenden Einstellungen finde.
+- Als Anwender:in möchte ich per „+ Neues Profil“ mit leeren Variablen und dem Standard-Prompt beginnen und vorher gewarnt werden, wenn ungespeicherte Einstellungen verloren gingen, damit ich ein Profil sauber von Grund auf anlegen kann.
 - Als Fachverantwortliche:r möchte ich, dass jede Änderung an einem Profil eine neue Version ergibt und ältere Versionen ladbar bleiben, damit nachvollziehbar ist, was sich je Kunde und Profil geändert hat.
 - Als Anwender:in möchte ich einen Hinweis erhalten, wenn ein Profil mit einem anderen LLM erprobt wurde als dem, das gerade läuft, damit ich die Ergebnisse besonders prüfe.
 - Als Fachverantwortliche:r möchte ich nicht mehr benötigte Profile archivieren und wiederherstellen, damit die Liste übersichtlich bleibt und nichts verloren geht.
@@ -53,6 +54,7 @@ quackflow-F14 liest Werte aus PDF-Dokumenten aus. Anwender:innen legen fest, wel
 
 ### Oberfläche
 - Als Anwender:in möchte ich eine aufgeräumte Oberfläche mit aufklappbaren Bereichen (Variablen, System-Prompt, PDF hochladen), Ergebnistabelle links und PDF-Ansicht rechts, damit ich ohne Umwege arbeiten kann.
+- Als Anwender:in möchte ich, dass eine Entenfamilie mit der Flagge „extraktion ongoing“ über den Bildschirm läuft, solange die KI ein Dokument liest, damit ich auf einen Blick sehe, dass die Extraktion noch läuft, und nebenbei weiterarbeiten kann.
 - Als Anwender:in möchte ich zwischen hellem und dunklem Farbschema wechseln, das sich der Browser merkt, damit die Anzeige zu meiner Umgebung passt.
 - Als Anwender:in möchte ich oben eine Einleitung zu Zweck, Grenzen und Sicherheitseinstufung lesen, damit ich weiß, wofür ich die Anwendung nutzen darf.
 - Als Anwender:in möchte ich in der Kopfzeile die Versionsnummer sehen und per Info-Symbol diese Release Notes öffnen, damit ich weiß, welcher Stand läuft und was sich geändert hat.
@@ -70,13 +72,16 @@ quackflow-F14 liest Werte aus PDF-Dokumenten aus. Anwender:innen legen fest, wel
 
 ## Versionen
 
-### 1.17.0
-- Extraction Profile: Variablen und System-Prompt je Kunde unter einem Namen speichern und passend zum PDF laden, mit Beschreibung, Ersteller, Datum und dem LLM, mit dem das Profil erprobt wurde
-- „+ Neues Profil“ beginnt mit leeren Variablen und dem Standard-Prompt und warnt vorher, wenn ungespeicherte Einstellungen verloren gingen
-- Profile haben Versionen: Änderungen werden als nächste Version gespeichert, ältere bleiben erhalten und ladbar. Die Unterschiede zur Vorversion werden angezeigt
-- Profile sind für alle sichtbar und werden archiviert statt gelöscht
+### 1.16.0
+Dieses Release bringt zwei Neuerungen: Einstellungen lassen sich als Extraction Profile je Kunde speichern, mit Versionen verwalten und passend zum PDF laden. Und während die KI liest, zeigt eine Entenfamilie auf dem Bildschirm, dass die Extraktion läuft.
+
+- Extraction Profile: Variablen und System-Prompt je Kunde unter einem Namen speichern und passend zum PDF laden, mit Beschreibung, Ersteller, Datum und dem LLM, mit dem das Profil erprobt wurde. Läuft gerade ein anderes LLM, erscheint ein Hinweis
+- „+ Neues Profil“ beginnt mit leeren Variablen und dem Standard-Prompt. Gingen dabei ungespeicherte Einstellungen verloren, warnt die App vorher
+- Versionen: Änderungen an einem Profil werden als nächste Version gespeichert, ältere bleiben erhalten und ladbar. Die Unterschiede zur Vorversion werden angezeigt
+- Profile sind für alle sichtbar, nach Kunde gruppiert und durchsuchbar. Sie werden archiviert statt gelöscht
+- Enten: Solange die KI ein Dokument liest, läuft eine Entenfamilie mit der Flagge „extraktion ongoing“ über den Bildschirm. Die App bleibt dabei normal bedienbar. Wer im Betriebssystem Bewegungen reduziert hat, sieht die Enten still stehen
 - Geändert: Variablen und System-Prompt gelten jetzt je Browser statt für alle. Die bisherigen gemeinsamen Einstellungen sind der Startwert. Geteilt werden Einstellungen über Profile
-- Variablen und System-Prompt stehen unter der Überschrift „Profil konfigurieren“
+- Geändert: Variablen und System-Prompt stehen unter der Überschrift „Profil konfigurieren“
 
 ### 1.15.0
 - Variablen „mehrfach“: mehrere Werte je Dokument, die alle für jede Position gelten (z. B. mehrere Projekt-IDs für alle Leistungskategorien). Tabelle und Excel zeigen eine Zeile je Kombination

@@ -258,6 +258,7 @@ Alle Stellschrauben für das Aussehen stehen in **`app/static/css/theme.css`**. 
 | Ecken und Schatten | `--radius-sm`, `--radius-md`, `--panel-shadow` |
 | Breite der PDF-Ansicht | `--viewer-width` |
 | Farben hell / dunkel | Abschnitt 5 und 6 (`--primary`, `--text`, `--muted`, `--panel` …) |
+| Entenmarsch (Warteanimation) | `--duck-…` (Enten), `--flag…` (Flagge) |
 | Hintergrundmuster | `--pattern`, `--veil` (Dämpfung), `--pattern-size` |
 
 Nach einer Änderung `docker compose up -d --build` ausführen und die Seite neu laden. Bei lokaler Entwicklung ohne Docker reicht Neuladen.
@@ -288,6 +289,7 @@ app/                      Haupt-API und Oberfläche
     css/theme.css         Design-Stellschrauben
     css/base.css          Schrift, Buttons, Eingabefelder
     css/layout.css        Kopfzeile, Spalten, Boxen, Handy-Ansicht
+    css/parade.css        Entenmarsch: Warteanimation während eines KI-Laufs
     css/components.css    einzelne Bereiche (Variablen, Upload, Tabelle, PDF-Ansicht)
     css/profiles.css      Extraction Profile
     js/main.js            Einstieg, lädt die übrigen Module

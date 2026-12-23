@@ -127,6 +127,9 @@ function renderManage() {
       <span class="profile-item-name">${esc(p.name)} <span class="profile-v">v${p.version}</span>${isActiveProfile(p) ? tag("Geladen") : ""}${p.archived ? tag("Archiviert") : ""}${otherModel(p) ? tag("Anderes LLM", true) : ""}</span>
       <span class="profile-item-desc">${sort === "customer" ? "" : `${esc(customerOf(p))} · `}${esc(p.description)}</span>
     </button>`;
+  const empty = !state.profiles.length;   // ohne Profile gibt es nichts zu suchen oder zu laden
+  $("profile-browser").hidden = empty;
+  $("load-confirm").hidden = empty;
   const archivedCount = archivedNewest().length;
   $("archived-toggle").hidden = !archivedCount;
   $("archived-count").textContent = archivedCount;

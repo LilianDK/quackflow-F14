@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/profiles.css">
+  <link rel="stylesheet" href="css/parade.css">
 </head>
 <body>
 <header class="topbar">
@@ -130,7 +131,7 @@
         </div>
         <p id="start-help" class="notice start-help" hidden>Ihre Einstellungen sind noch kein Profil. Stellen Sie unter „Profil konfigurieren“ Variablen und System-Prompt ein und speichern Sie beide. Klicken Sie danach hier unten auf „Als neues Profil speichern“.</p>
         <label id="archived-toggle" class="profile-archived" hidden><input id="show-archived" type="checkbox"> <span>Archivierte anzeigen (<span id="archived-count"></span>)</span></label>
-        <div class="profile-frame">
+        <div id="profile-browser" class="profile-frame">
           <div class="profile-browse">
             <div id="load-list" class="profile-list"></div>
             <div id="load-detail" class="profile-detail"></div>
@@ -232,6 +233,9 @@
   <iframe id="viewer-frame" class="viewer-frame" title="PDF-Vorschau" hidden></iframe>
 </aside>
 </main>
+
+<!-- Entenmarsch über die ganze Seite, solange die KI liest (js/parade.js) -->
+<div id="parade" class="parade" aria-hidden="true"></div>
 
 
 <script type="module" src="js/main.js"></script>

@@ -11,5 +11,6 @@ export const state = {
   profiles: [],                               // gespeicherte Profile, ein Eintrag je Version
   activeProfileId: null,                      // geladene Profilversion
   results: [],                                // ein Eintrag je Dokument
+  kiRunning: false,                           // die KI liest gerade ein Dokument (Enten laufen)
   selectedId: null,                           // Dokument in der PDF-Ansicht
 };
