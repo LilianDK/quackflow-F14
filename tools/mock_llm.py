@@ -26,7 +26,8 @@ async def chat(req: Request):
     body = await req.json()
     schema = body.get("response_format", {}).get("json_schema", {}).get("schema", {})
     props = schema.get("properties", {})
-    out = _cells(k for k in props if k != "positionen")
+    out = _cells(k for k, p in props.items() if p.get("type") != "array")
+    out.update({k: list(_cells([k]).values()) for k, p in props.items() if p.get("type") == "array" and k != "positionen"})
     if "positionen" in props:
         out["positionen"] = [_cells(props["positionen"]["items"]["properties"])]
     prompt = body["messages"][-1]["content"]

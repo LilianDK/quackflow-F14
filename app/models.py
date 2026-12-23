@@ -2,11 +2,13 @@
 import re
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from regex_extract import compile_pattern
+from value_types import with_scope
 
 VariableType = Literal["text", "alnum", "number", "date", "boolean"]
+Scope = Literal["once", "multi", "row"]  # einmal, mehrfach (gilt für alle Positionen), je Position
 Method = Literal["auto", "ki", "regex"]  # Automatisch, nur KI, Keine KI
 
 
@@ -15,7 +17,12 @@ class Variable(BaseModel):
     description: str = ""
     type: VariableType = "text"
     regex: str = ""
-    per_row: bool = False  # Je Position: eigener Wert für jede Tabellenzeile des Dokuments
+    scope: Scope = "once"
+
+    @model_validator(mode="before")
+    @classmethod
+    def accept_per_row(cls, data):
+        return with_scope(data) if isinstance(data, dict) else data
 
     @field_validator("name")
     @classmethod

@@ -23,11 +23,12 @@ function cell(r, v, value) {
   return `<td${hit ? ' class="hit" title="Im PDF orange markiert"' : ""}>${r.values ? formatValue(value, v.type) : ""}</td>`;
 }
 
-// Mit Variablen "je Position": eine Tabellenzeile je Position, Dokumentwerte in jeder Zeile
+// Mit Variablen "mehrfach" oder "je Position": eine Tabellenzeile je Kombination, Dokumentwerte in jeder Zeile
 function row(r) {
   const positions = r.rows && r.rows.length ? r.rows : [{}];
   const pages = r.page_count ? `${r.page_count} ${r.page_count === 1 ? "Seite" : "Seiten"}` : "";
-  const sub = [pages, positions.length > 1 ? `${positions.length} Positionen` : ""].filter(Boolean).join(" · ");
+  const unit = state.variables.some((v) => v.scope === "multi") ? "Zeilen" : "Positionen";
+  const sub = [pages, positions.length > 1 ? `${positions.length} ${unit}` : ""].filter(Boolean).join(" · ");
   return positions.map((position, i) => {
     const values = { ...(r.values || {}), ...position };
     const cells = state.variables.map((v) => cell(r, v, values[v.name])).join("");

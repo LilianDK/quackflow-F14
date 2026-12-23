@@ -9,8 +9,8 @@ from storage import LLMSettings
 SETTINGS = LLMSettings("http://ki.test/v1", "gemma4")
 DOC_VARS = [{"name": "Rechnungsnummer", "type": "alnum", "description": "Nummer oben rechts"},
             {"name": "Datum", "type": "date"}]
-ROW_VARS = [{"name": "Menge", "type": "number", "per_row": True},
-            {"name": "Leistung", "type": "text", "per_row": True}]
+ROW_VARS = [{"name": "Menge", "type": "number", "scope": "row"},
+            {"name": "Leistung", "type": "text", "scope": "row"}]
 
 
 def run(coro):
@@ -103,3 +103,22 @@ def test_error_text():
     resp = httpx.Response(500, json={"error": {"message": "kaputt"}}, request=httpx.Request("POST", "http://x"))
     assert llm.error_text(httpx.HTTPStatusError("x", request=resp.request, response=resp), SETTINGS) == "KI-Fehler 500: kaputt"
     assert llm.error_text(ValueError("x"), SETTINGS).startswith("KI-Antwort war kein gültiges JSON")
+
+
+def test_multi_in_prompt_and_schema():
+    variables = DOC_VARS[:1] + [{"name": "Projekt-ID", "type": "alnum", "scope": "multi"}] + ROW_VARS
+    system, user = llm.build_messages("TEXT", variables)
+    assert 'Die Werte von "Projekt-ID" sind jeweils eine Liste' in system["content"]
+    assert "mehrfach vorkommen" in user["content"]
+    schema = llm.response_schema(variables)["json_schema"]["schema"]
+    assert schema["required"] == ["Rechnungsnummer", "Projekt-ID", "positionen"]
+    assert schema["properties"]["Projekt-ID"]["type"] == "array"
+
+
+@pytest.mark.parametrize("answer", [
+    [cell("P-1"), cell("P-2")], ["P-1", "P-2"], cell("P-1, P-2"), {"wert": ["P-1", "P-2"], "fundstelle": None}, "P-1; P-2",
+])
+def test_multi_answer_variants(servers, answer):
+    servers.llm_answers = [{"Projekt-ID": answer}]
+    _, _, info = run(llm.extract_variables("t", [{"name": "Projekt-ID", "type": "alnum", "scope": "multi"}], None, SETTINGS))
+    assert [c["value"] for c in info["multi"]["Projekt-ID"]] == ["P-1", "P-2"]

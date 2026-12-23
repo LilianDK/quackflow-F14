@@ -14,6 +14,21 @@ TYPE_HINTS = {
 
 TYPE_NAMES = tuple(TYPE_HINTS)
 
+# Wie oft ein Wert im Dokument vorkommt (Feld "scope" einer Variable) -> Anzeigename
+SCOPES = {
+    "once": "einmal",       # ein Wert je Dokument
+    "multi": "mehrfach",    # mehrere Werte je Dokument, jeder gilt für alle Positionen
+    "row": "je Position",   # eigener Wert je Tabellenzeile
+}
+
+
+def with_scope(v: dict) -> dict:
+    """Variablen aus Version 1.14 und älter umstellen: aus dem Haken per_row wird scope."""
+    v = dict(v)
+    per_row = v.pop("per_row", False)
+    v.setdefault("scope", "row" if per_row else "once")
+    return v
+
 
 def coerce(value, vtype: str):
     if value is None or value == "":
@@ -50,3 +65,22 @@ def coerce(value, vtype: str):
     if isinstance(value, (dict, list)):
         return json.dumps(value, ensure_ascii=False)
     return str(value)
+
+
+def split_list(value, vtype: str) -> list:
+    """Aufzählung in einem Treffer zerlegen: "P-100, P-200 und P-300" -> drei Werte.
+    Text bleibt ganz, weil ein Komma dort zum Wert gehören kann ("Muster, Meier GmbH")."""
+    if not isinstance(value, str) or vtype not in ("alnum", "number", "date"):
+        return [value]
+    comma = r",\s*" if vtype == "alnum" else r",\s+"  # bei Zahlen ist das Komma ohne Leerzeichen ein Dezimalkomma
+    return re.split(rf"\s*;\s*|{comma}|\s+(?:und|&)\s+", value, flags=re.IGNORECASE)
+
+
+def distinct(raws: list[tuple], vtype: str) -> list[dict]:
+    """[(Rohwert, Fundstelle)] -> [{"value", "quote"}], umgewandelt, ohne leere und doppelte Werte."""
+    cells = {}
+    for raw, quote in raws:
+        value = coerce(raw, vtype)
+        if value is not None:
+            cells.setdefault(value, {"value": value, "quote": quote})
+    return list(cells.values())

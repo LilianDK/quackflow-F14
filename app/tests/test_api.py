@@ -21,9 +21,17 @@ def test_healthz(client):
 def test_variables_roundtrip_and_duplicates(client):
     assert [v["name"] for v in client.get("/api/variables").json()] == ["Dokumenttyp", "Datum", "Absender"]
     saved = client.put("/api/variables", json=[{"name": " Menge ", "type": "number", "per_row": True}]).json()
-    assert saved == [{"name": "Menge", "description": "", "type": "number", "regex": "", "per_row": True}]
+    assert saved == [{"name": "Menge", "description": "", "type": "number", "regex": "", "scope": "row"}]  # Feld bis 1.14
     assert client.put("/api/variables", json=[{"name": "A"}, {"name": "A"}]).status_code == 400
     assert client.put("/api/variables", json=[{"name": "A", "regex": "("}]).status_code == 422
+
+
+def test_scope_values_and_saved_per_row(client, data_dir):
+    saved = client.put("/api/variables", json=[{"name": "Projekt-ID", "scope": "multi"}]).json()
+    assert saved[0]["scope"] == "multi"
+    assert client.put("/api/variables", json=[{"name": "A", "scope": "oft"}]).status_code == 422
+    (data_dir / "variables.json").write_text('[{"name": "Menge", "per_row": true}, {"name": "Abruf", "per_row": false}]')
+    assert client.get("/api/variables").json() == [{"name": "Menge", "scope": "row"}, {"name": "Abruf", "scope": "once"}]
 
 
 def test_stale_default_hint_removed(client, data_dir):

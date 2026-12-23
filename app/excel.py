@@ -5,6 +5,8 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
+from value_types import SCOPES
+
 
 # Datum als echtes Excel-Datum, Alphanumerisch als Text (sonst macht Excel aus "00123" die Zahl 123)
 _NUMBER_FORMATS = {"date": "DD.MM.YYYY", "alnum": "@"}
@@ -53,7 +55,7 @@ def build_workbook(variables: list[dict], results: list[dict]) -> bytes:
     _style_header(ws)
 
     for r in results:
-        # Mit Variablen "Je Position": eine Excel-Zeile je Position, Dokumentwerte wiederholt
+        # Mit Variablen "mehrfach" oder "je Position": eine Excel-Zeile je Kombination, Dokumentwerte wiederholt
         method = {"ki": "KI", "regex": "Regex"}.get(r.get("method"), "")
         status = r.get("error") or r.get("note") or "OK"
         for position in r.get("rows") or [{}]:
@@ -71,11 +73,11 @@ def build_workbook(variables: list[dict], results: list[dict]) -> bytes:
 
     # zweites Blatt: Variablendefinitionen zur Nachvollziehbarkeit
     ws2 = wb.create_sheet("Variablen")
-    ws2.append(["Name", "Typ", "Je Position", "Regex", "Beschreibung"])
+    ws2.append(["Name", "Typ", "Vorkommen", "Regex", "Beschreibung"])
     for cell in ws2[1]:
         cell.font = Font(bold=True)
     for v in variables:
-        ws2.append([v["name"], v.get("type", "text"), "Ja" if v.get("per_row") else "", v.get("regex", ""),
+        ws2.append([v["name"], v.get("type", "text"), SCOPES[v.get("scope", "once")], v.get("regex", ""),
                     v.get("description", "")])
     ws2.column_dimensions["A"].width = 25
     ws2.column_dimensions["D"].width = 40

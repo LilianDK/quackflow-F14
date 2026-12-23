@@ -19,7 +19,7 @@ def _is_certificate_error(exc: Exception) -> bool:
 
 async def extract_variables(text: str, variables: list[dict], system_prompt: str | None, s) -> tuple[dict, dict, dict]:
     """s: Verbindungseinstellungen (storage.LLMSettings).
-    Liefert (Werte, Fundstellen, Info) mit Info = {"raw": Antworttext, "prompt_tokens": ..., "rows": [...]}."""
+    Liefert (Werte, Fundstellen, Info) mit Info = {"raw": Antworttext, "prompt_tokens": ..., "multi": {...}, "rows": [...]}."""
     payload = {"model": s.model, "messages": build_messages(text, variables, system_prompt),
                "temperature": config.LLM_TEMPERATURE}
     if s.json_mode:
@@ -45,8 +45,9 @@ async def extract_variables(text: str, variables: list[dict], system_prompt: str
         usage = data.get("usage") or {}
         gen.update(output=tracing.content(_content(data)), usage_details=_usage(usage))
 
-    values, quotes, rows = read_answer(_content(data), variables)
-    return values, quotes, {"raw": _content(data), "prompt_tokens": usage.get("prompt_tokens"), "rows": rows}
+    values, quotes, multi, rows = read_answer(_content(data), variables)
+    return values, quotes, {"raw": _content(data), "prompt_tokens": usage.get("prompt_tokens"),
+                            "multi": multi, "rows": rows}
 
 
 def _content(data: dict) -> str:

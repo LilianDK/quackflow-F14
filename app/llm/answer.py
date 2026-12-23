@@ -2,7 +2,7 @@
 import json
 import re
 
-from value_types import coerce
+from value_types import coerce, distinct, split_list
 
 from .prompts import ROWS_KEY, split_variables
 
@@ -59,21 +59,37 @@ def read_cells(raw: dict, variables: list[dict]) -> tuple[dict, dict]:
     """(Werte, Fundstellen) für die Variablen aus einem Antwortobjekt."""
     values, quotes = {}, {}
     for v in variables:
-        item = lookup(raw, v["name"])
-        if isinstance(item, dict) and ({"wert", "value", "fundstelle", "quote"} & item.keys()):
-            value = item.get("wert", item.get("value"))
-            quote = item.get("fundstelle", item.get("quote"))
-        else:  # Modell hat das einfache Format geliefert
-            value, quote = item, None
+        value, quote = _value_and_quote(lookup(raw, v["name"]))
         values[v["name"]] = coerce(value, v.get("type", "text"))
-        quotes[v["name"]] = quote if isinstance(quote, str) and quote.strip() else None
+        quotes[v["name"]] = quote
     return values, quotes
 
 
-def read_answer(content: str, variables: list[dict]) -> tuple[dict, dict, list[dict]]:
-    """(Werte je Dokument, Fundstellen, Positionen) mit Positionen = [{"values", "quotes"}]."""
+def _value_and_quote(item) -> tuple:
+    if isinstance(item, dict) and ({"wert", "value", "fundstelle", "quote"} & item.keys()):
+        quote = item.get("fundstelle", item.get("quote"))
+        return item.get("wert", item.get("value")), quote if isinstance(quote, str) and quote.strip() else None
+    return item, None  # Modell hat das einfache Format geliefert
+
+
+def read_multi(raw: dict, variables: list[dict]) -> dict:
+    """Variablen "mehrfach": {Name: [{"value", "quote"}]}. Auch ein einzelner Wert statt einer Liste ist erlaubt."""
+    result = {}
+    for v in variables:
+        vtype, found = v.get("type", "text"), []
+        items = lookup(raw, v["name"])
+        for item in items if isinstance(items, list) else [items]:
+            value, quote = _value_and_quote(item)
+            for entry in value if isinstance(value, list) else [value]:
+                found += [(part, quote) for part in split_list(entry, vtype)]
+        result[v["name"]] = distinct(found, vtype)
+    return result
+
+
+def read_answer(content: str, variables: list[dict]) -> tuple[dict, dict, dict, list[dict]]:
+    """(Werte je Dokument, Fundstellen, mehrfache Werte, Positionen) mit Positionen = [{"values", "quotes"}]."""
     raw = parse_json(content)
-    doc_vars, row_vars = split_variables(variables)
+    doc_vars, multi_vars, row_vars = split_variables(variables)
     values, quotes = read_cells(raw, doc_vars)
     rows = []
     items = lookup(raw, ROWS_KEY) if row_vars else None
@@ -82,4 +98,4 @@ def read_answer(content: str, variables: list[dict]) -> tuple[dict, dict, list[d
             row_values, row_quotes = read_cells(item, row_vars)
             if any(v is not None for v in row_values.values()):
                 rows.append({"values": row_values, "quotes": row_quotes})
-    return values, quotes, rows
+    return values, quotes, read_multi(raw, multi_vars), rows
