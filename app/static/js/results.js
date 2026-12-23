@@ -2,6 +2,7 @@
 import { $, esc } from "./dom.js";
 import { api } from "./api.js";
 import { state } from "./state.js";
+import { setParade } from "./parade.js";
 import { showPdf } from "./viewer.js";
 
 function formatValue(value, type) {
@@ -47,6 +48,7 @@ export function renderResults() {
   $("empty").hidden = results.length > 0;
   $("table-wrap").hidden = results.length === 0;
   $("export").disabled = !results.some((r) => !r.running);
+  setParade(state.kiRunning);
 }
 
 function clearResults() {

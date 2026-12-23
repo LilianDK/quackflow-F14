@@ -62,6 +62,16 @@
   --viewer-width: 42%;        /* Breite der PDF-Ansicht rechts */
   --viewer-min-width: 380px;
   --pattern-size: 320px 340px; /* Größe einer Kachel des Hintergrundmusters */
+
+  /* Entchen (hell und dunkel gleich, wie im Favicon) */
+  --duck: #ffc83d;
+  --duck-line: #d99a00;
+  --duck-beak: #ff8c00;
+  --duck-beak-line: #d96f00;
+  --duck-cheek: rgba(255, 112, 80, 0.55);
+  --flag: #c9302c;            /* Flagge "extraktion ongoing" */
+  --flag-text: #ffffff;
+  --flag-pole: #8a5a2b;
 }
 
 /* ---------- 5. Farben hell ---------- */

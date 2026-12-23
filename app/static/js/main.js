@@ -5,6 +5,7 @@ import { initAccordion } from "./accordion.js";
 import { initVariables, renderVars } from "./variables.js";
 import { initPrompt, renderPromptState } from "./prompt.js";
 import { initUpload } from "./upload.js";
+import { initParade } from "./parade.js";
 import { initResults, renderResults } from "./results.js";
 import { initMethod, initTheme } from "./settings.js";
 import { checkHealth } from "./health.js";
@@ -17,6 +18,7 @@ initPrompt();
 initUpload();
 initResults();
 initNotes();
+initParade();
 
 [state.variables, state.systemPrompt] = await Promise.all([api.getVariables(), api.getSystemPrompt()]);
 renderPromptState();

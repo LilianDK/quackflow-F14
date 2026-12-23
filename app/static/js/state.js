@@ -9,5 +9,6 @@ export const state = {
   variables: [],                              // gespeicherte Variablen
   systemPrompt: { prompt: "", default: "" },  // aktueller und Standard-System-Prompt
   results: [],                                // ein Eintrag je Dokument
+  kiRunning: false,                           // die KI liest gerade ein Dokument (Enten laufen)
   selectedId: null,                           // Dokument in der PDF-Ansicht
 };
