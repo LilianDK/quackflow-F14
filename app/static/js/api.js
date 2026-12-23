@@ -44,6 +44,7 @@ export const api = {
   saveSystemPrompt: (prompt) => request("api/system-prompt", json("PUT", { prompt })),
   getProfiles: () => request("api/profiles"),
   createProfile: (data) => request("api/profiles", json("POST", data)),
+  startNewProfile: () => request("api/profiles/new", { method: "POST" }),
   addProfileVersion: (id, data) => request(`api/profiles/${encodeURIComponent(id)}/versions`, json("POST", data)),
   archiveProfile: (id, archived) => request(`api/profiles/${encodeURIComponent(id)}/archived`, json("PUT", { archived })),
   loadProfile: (id, version) => request(`api/profiles/${encodeURIComponent(id)}/versions/${version}/load`, { method: "POST" }),

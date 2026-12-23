@@ -96,7 +96,7 @@ function processEntries(entries) {
 /** Nach Änderung von Variablen oder System-Prompt alle vorhandenen Dokumente neu auswerten. */
 export function reprocessAll() {
   const todo = state.results.filter((r) => !r.running && r.file);
-  if (!todo.length) return;
+  if (!todo.length || !state.variables.length) return;
   todo.forEach((r) => { r.running = true; });
   renderResults();
   processEntries(todo);

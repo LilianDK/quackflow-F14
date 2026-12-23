@@ -71,6 +71,17 @@ def test_versions_and_load(client):
     assert names(client, BERT) == ["Nummer"] and names(client, ANNA) == ["Nummer", "IBAN"]
 
 
+def test_start_new_profile(client):
+    set_config(client, None, ["Gemeinsam"], "Gemeinsamer Prompt")
+    client.post("/api/profiles", json=PROFILE, headers=ANNA)
+    started = client.post("/api/profiles/new", headers=ANNA).json()
+    assert started["variables"] == [] and started["system_prompt"]["prompt"] == started["system_prompt"]["default"]
+    assert names(client, ANNA) == []  # leer, nicht wieder der gemeinsame Startwert
+    after = client.get("/api/profiles", headers=ANNA).json()
+    assert after["active_id"] is None and len(after["profiles"]) == 1
+    assert names(client) == ["Gemeinsam"] and client.post("/api/profiles/new").status_code == 400
+
+
 def test_name_is_unique_per_customer(client):
     assert client.post("/api/profiles", json=PROFILE, headers=ANNA).status_code == 200
     twice = client.post("/api/profiles", json={**PROFILE, "name": " rechnungen "}, headers=ANNA)

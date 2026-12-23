@@ -46,7 +46,7 @@ export function renderVars() {
 export const hasUnsavedVars = () => !$("vars-box").hidden
   && JSON.stringify(draft.filter((v) => v.name.trim())) !== JSON.stringify(state.variables);
 
-function addVar() {
+export function addVar() {
   draft.push({ name: "", description: "", type: "text", regex: "", scope: "once" });
   renderVars();
   const inputs = $("var-list").querySelectorAll('input[data-k="name"]');

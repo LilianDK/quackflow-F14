@@ -72,6 +72,7 @@ quackflow-F14 liest Werte aus PDF-Dokumenten aus. Anwender:innen legen fest, wel
 
 ### 1.17.0
 - Extraction Profile: Variablen und System-Prompt je Kunde unter einem Namen speichern und passend zum PDF laden, mit Beschreibung, Ersteller, Datum und dem LLM, mit dem das Profil erprobt wurde
+- „+ Neues Profil“ beginnt mit leeren Variablen und dem Standard-Prompt und warnt vorher, wenn ungespeicherte Einstellungen verloren gingen
 - Profile haben Versionen: Änderungen werden als nächste Version gespeichert, ältere bleiben erhalten und ladbar. Die Unterschiede zur Vorversion werden angezeigt
 - Profile sind für alle sichtbar und werden archiviert statt gelöscht
 - Geändert: Variablen und System-Prompt gelten jetzt je Browser statt für alle. Die bisherigen gemeinsamen Einstellungen sind der Startwert. Geteilt werden Einstellungen über Profile

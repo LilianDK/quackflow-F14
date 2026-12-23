@@ -38,6 +38,7 @@ Dann http://localhost:8765 öffnen. Oben rechts zeigt die Seite, ob Extractor un
 | extractor | `POST /highlight`      | PDF + Fundstellen → PDF mit orangen Markierungen |
 | app       | `GET/PUT /api/variables` | Variablendefinition lesen/speichern  |
 | app       | `GET/POST /api/profiles` | Profile auflisten, neues Profil speichern |
+| app       | `POST /api/profiles/new` | neu beginnen: leere Variablen, Standard-Prompt |
 | app       | `POST /api/profiles/{id}/versions` | aktuelle Einstellungen als nächste Version speichern |
 | app       | `POST /api/profiles/{id}/versions/{n}/load` | Version in die eigenen Einstellungen laden |
 | app       | `PUT /api/profiles/{id}/archived` | Profil archivieren oder wiederherstellen |

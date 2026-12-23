@@ -83,10 +83,11 @@ def save_system_prompt(text: str, workspace: str | None = None) -> str:
 def load_active_profile(workspace: str) -> str | None:
     """Kennung der Profilversion, die dieser Browser zuletzt geladen oder gespeichert hat."""
     path = WORKSPACES_DIR / workspace / ACTIVE_PROFILE
-    return path.read_text(encoding="utf-8") if path.exists() else None
+    return (path.read_text(encoding="utf-8") or None) if path.exists() else None
 
 
 def save_active_profile(version_id: str, workspace: str) -> None:
+    """Leer = kein Profil geladen."""
     write_text(WORKSPACES_DIR / workspace / ACTIVE_PROFILE, version_id)
 
 

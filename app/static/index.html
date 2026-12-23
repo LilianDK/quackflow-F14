@@ -121,7 +121,14 @@
             <option value="creator">Nach Ersteller</option>
             <option value="llm">Nach LLM</option>
           </select>
+          <button id="profile-start" class="primary" type="button">+ Neues Profil</button>
         </div>
+        <div id="start-warn" class="notice warn start-warn" role="alert" hidden>
+          <span>Ihre aktuellen Einstellungen sind in keinem Profil gespeichert und gehen verloren.</span>
+          <button id="start-cancel" class="ghost" type="button">Abbrechen</button>
+          <button id="start-confirm" class="secondary" type="button">Trotzdem neu beginnen</button>
+        </div>
+        <p id="start-help" class="notice start-help" hidden>Ihre Einstellungen sind noch kein Profil. Stellen Sie unter „Profil konfigurieren“ Variablen und System-Prompt ein und speichern Sie beide. Klicken Sie danach hier unten auf „Als neues Profil speichern“.</p>
         <label id="archived-toggle" class="profile-archived" hidden><input id="show-archived" type="checkbox"> <span>Archivierte anzeigen (<span id="archived-count"></span>)</span></label>
         <div class="profile-frame">
           <div class="profile-browse">

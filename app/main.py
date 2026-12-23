@@ -146,6 +146,15 @@ def create_profile(body: NewProfile, workspace: OwnWorkspace):
     return saved
 
 
+@app.post("/api/profiles/new")
+def start_new_profile(workspace: OwnWorkspace):
+    """Neu beginnen: Einstellungen dieses Browsers auf leere Variablen und den Standard-Prompt setzen."""
+    storage.save_variables([], workspace)
+    storage.save_system_prompt("", workspace)
+    storage.save_active_profile("", workspace)
+    return {"variables": [], "system_prompt": _prompt_response(workspace)}
+
+
 @app.post("/api/profiles/{profile_id}/versions")
 def add_profile_version(profile_id: str, body: NewVersion, workspace: OwnWorkspace):
     """Aktuelle Einstellungen des Browsers als nächste Version speichern."""

@@ -3,8 +3,8 @@
 import { $, esc, errorHtml, settings } from "./dom.js";
 import { api } from "./api.js";
 import { SCOPES, state, TYPES } from "./state.js";
-import { onOpen, reopen } from "./accordion.js";
-import { hasUnsavedVars, renderVars } from "./variables.js";
+import { onOpen, reopen, setOpen } from "./accordion.js";
+import { addVar, hasUnsavedVars, renderVars } from "./variables.js";
 import { hasUnsavedPrompt, renderPromptState } from "./prompt.js";
 import { renderResults } from "./results.js";
 import { reprocessAll } from "./upload.js";
@@ -40,7 +40,8 @@ const modelWarning = (p) =>
   `Erprobt mit <code>${esc(p.llm)}</code>, aktuell läuft <code>${esc(currentModel)}</code>. Bitte die Ergebnisse besonders prüfen.`;
 
 /** Gehen beim Laden Einstellungen verloren, die in keinem Profil stehen? */
-const settingsAtRisk = () => hasUnsavedVars() || hasUnsavedPrompt() || !state.profiles.some(matchesCurrent);
+const settingsAtRisk = () => hasUnsavedVars() || hasUnsavedPrompt() || !(isBlank() || state.profiles.some(matchesCurrent));
+const isBlank = () => !state.variables.length && state.systemPrompt.prompt === state.systemPrompt.default;
 
 /** Von der Statusprüfung gemeldetes Modell übernehmen. */
 export function setCurrentModel(model) {
@@ -59,7 +60,11 @@ export function renderProfile() {
   $("profile-loaded").innerHTML = p
     ? `<span class="profile-loaded-name">${esc(customerOf(p))} · ${esc(p.name)}</span> <span class="profile-v">v${p.version}</span>`
       + (changed ? tag("Geändert", true) : "") + (p !== newest ? tag("Ältere Version", true) : "") + (p.archived ? tag("Archiviert") : "") + (otherModel(p) ? tag("Anderes LLM", true) : "")
-    : '<span class="profile-loaded-name">Kein Profil geladen</span>';
+    : '<span class="profile-loaded-name">Noch nicht als Profil gespeichert</span>';
+  // Ohne geladenes Profil ist "Als neues Profil speichern" der nächste Schritt
+  $("start-help").hidden = Boolean(p);
+  $("profile-new").className = p ? "secondary" : "primary";
+  $("load-confirm").className = p ? "primary" : "secondary";
   const canSaveVersion = Boolean(p) && !p.archived && (changed || p !== newest);   // ältere Version lässt sich so wieder zur neuesten machen
   $("profile-update").hidden = !canSaveVersion;
   if (canSaveVersion) $("profile-update").textContent = `Als v${newest.version + 1} speichern`;
@@ -132,6 +137,7 @@ function renderManage() {
 }
 
 function renderDetail(p) {
+  $("start-warn").hidden = true;
   const loaded = p && p === active();
   $("load-confirm").disabled = !p || (loaded && !settingsAtRisk());
   $("load-confirm").textContent = !p ? "Laden" : `v${p.version} ${loaded ? ($("load-confirm").disabled ? "geladen" : "neu laden") : "laden"}`;
@@ -199,19 +205,35 @@ async function confirmLoad() {
 
 async function load(id) {
   const p = byId(id);
-  const data = await api.loadProfile(p.profile_id, p.version);
+  applySettings(await api.loadProfile(p.profile_id, p.version), id);
+  say(`<span class="status-ok">Version ${p.version} geladen.</span>`);
+  reprocessAll();
+}
+
+/** Neues Profil: mit leeren Variablen und dem Standard-Prompt beginnen. */
+async function startNew() {
+  try {
+    applySettings(await api.startNewProfile(), null);
+  } catch (err) {
+    say(errorHtml(err.message));
+    return;
+  }
+  say("");
+  setOpen("vars", true);
+  addVar();   // erste leere Zeile, Cursor im Namen
+}
+
+function applySettings(data, activeId) {
   state.variables = data.variables;
   state.systemPrompt = data.system_prompt;
-  state.activeProfileId = id;
-  pickedId = id;
+  state.activeProfileId = activeId;
+  pickedId = activeId || pickedId;
   reopen("vars");      // aufgeklappte Abschnitte zeigen sofort den neuen Stand
   reopen("prompt");
   renderVars();
   renderPromptState();
   renderResults();
   renderProfile();
-  say(`<span class="status-ok">Version ${p.version} geladen.</span>`);
-  reprocessAll();
 }
 
 /** Archivierte Profile bleiben mit allen Versionen erhalten, stehen aber nicht mehr in der Liste. */
@@ -277,6 +299,12 @@ async function submitSave(e) {
 
 export function initProfiles() {
   onOpen("profiles", openManage);
+  $("profile-start").addEventListener("click", () => {
+    if (settingsAtRisk()) $("start-warn").hidden = false;
+    else startNew();
+  });
+  $("start-confirm").addEventListener("click", startNew);
+  $("start-cancel").addEventListener("click", () => { $("start-warn").hidden = true; });
   $("profile-new").addEventListener("click", () => openSave(false));
   $("profile-update").addEventListener("click", () => openSave(true));
   $("save-form").addEventListener("submit", submitSave);

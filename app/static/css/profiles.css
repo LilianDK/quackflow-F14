@@ -17,7 +17,10 @@
 .acc-group .acc-item { margin-left: 24px; }
 
 /* ---------- Liste und Details ---------- */
-.profile-search { display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: var(--space-2); margin-bottom: var(--space-2); }
+.profile-search { display: grid; grid-template-columns: minmax(0, 1fr) 150px auto; gap: var(--space-2); margin-bottom: var(--space-2); }
+.start-warn { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+.start-warn span { flex: 1 1 240px; }
+.start-warn, .start-help { margin: 0 0 var(--space-2); }
 .profile-frame { container-type: inline-size; border: var(--border-width) solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
 .profile-browse { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); height: 460px; }
 .profile-list { position: relative; overflow-y: auto; padding: var(--space-1) var(--space-2) var(--space-2); background: var(--surface-2); border-right: var(--border-width) solid var(--line); }
