@@ -21,6 +21,7 @@ quackflow-F14 liest Werte aus PDF-Dokumenten aus. Anwender:innen legen fest, wel
 - Als Anwender:in möchte ich Variablen mit Name und Typ (Text, Alphanumerisch, Zahl, Datum, Ja/Nein) anlegen, ändern und löschen, damit ich genau die Werte bekomme, die ich brauche.
 - Als Anwender:in möchte ich je Variable einen Hinweis für die KI hinterlegen (z. B. „netto, nicht brutto“), damit die KI den richtigen Wert wählt.
 - Als Anwender:in möchte ich eine Variable als „je Position“ kennzeichnen, damit aus Tabellen jede Zeile (z. B. Leistungskategorie, Menge, Einzelpreis) als eigene Ergebniszeile ausgelesen wird, während Werte wie die Abrufnummer in jeder Zeile stehen.
+- Als Anwender:in möchte ich eine Variable als „mehrfach“ kennzeichnen, damit mehrere Werte eines Dokuments (z. B. Projekt-IDs) allen Positionen zugeordnet werden und ich nach jeder Kombination filtern kann.
 - Als Anwender:in möchte ich optional ein Suchmuster (regulärer Ausdruck) je Variable angeben, damit Werte auch ohne KI zuverlässig gefunden werden.
 - Als Anwender:in möchte ich, dass Typen automatisch vereinheitlicht werden (Datum als TT.MM.JJJJ, Zahlen mit Dezimalkomma oder -punkt, Kennungen ohne Leerzeichen in Großbuchstaben), damit die Ergebnisse vergleichbar sind.
 - Als Anwender:in möchte ich, dass nach dem Ändern der Variablen alle bereits hochgeladenen Dokumente neu ausgewertet werden, damit Tabelle und Variablen immer zusammenpassen.
@@ -36,7 +37,7 @@ quackflow-F14 liest Werte aus PDF-Dokumenten aus. Anwender:innen legen fest, wel
 - Als Anwender:in möchte ich oben eine Statusmeldung sehen, ob PDF-Dienst und KI erreichbar sind und das Modell vorhanden ist, damit ich Störungen sofort erkenne.
 
 ### Ergebnisse prüfen und exportieren
-- Als Anwender:in möchte ich eine Ergebnistabelle mit meinen Variablen als Spalten und einer Zeile je Dokument bzw. je Position sehen, damit ich alle Werte auf einen Blick habe.
+- Als Anwender:in möchte ich eine Ergebnistabelle mit meinen Variablen als Spalten und einer Zeile je Dokument, je Position bzw. je Kombination sehen, damit ich alle Werte auf einen Blick habe.
 - Als Anwender:in möchte ich je Dokument Seitenzahl, Anzahl Positionen, Status, verwendete Methode und Hinweise sehen, damit ich die Qualität einschätzen kann.
 - Als Anwender:in möchte ich ein Dokument in der Tabelle anklicken und rechts das PDF sehen, in dem die gefundenen Werte orange markiert sind (auch über mehrere Zeilen umbrochene Tabellenzellen), damit ich jeden Wert schnell an der Quelle prüfen kann.
 - Als Anwender:in möchte ich in der Tabelle erkennen, welche Werte im PDF markiert wurden, damit ich weiß, wo ich genauer hinsehen muss.
@@ -61,6 +62,11 @@ quackflow-F14 liest Werte aus PDF-Dokumenten aus. Anwender:innen legen fest, wel
 - Als Entwicklung möchte ich automatische Tests für App und PDF-Dienst, die bei jedem Push laufen, damit Änderungen nichts kaputt machen.
 
 ## Versionen
+
+### 1.15.0
+- Variablen „mehrfach“: mehrere Werte je Dokument, die alle für jede Position gelten (z. B. mehrere Projekt-IDs für alle Leistungskategorien). Tabelle und Excel zeigen eine Zeile je Kombination
+- Statt des Hakens „je Position“ gibt es je Variable die Auswahl „einmal“, „mehrfach“ oder „je Position“. Gespeicherte Variablen werden automatisch übernommen
+- „mehrfach“ funktioniert auch ohne KI: Das Suchmuster nimmt alle verschiedenen Treffer, bei Kennungen, Zahlen und Daten auch aus Aufzählungen wie „P-100, P-200 und P-300“
 
 ### 1.14.0
 - Lehnt der KI-Server den Zugriff ab, zeigt die App, ob kein API-Schlüssel angekommen ist oder ein vorhandener abgelehnt wird, mit Hinweisen auf typische Fehler. Der Schlüssel selbst wird nie angezeigt

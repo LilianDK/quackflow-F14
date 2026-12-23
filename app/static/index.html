@@ -76,7 +76,7 @@
         <span class="acc-caret">▸</span> Variablen verwalten <span id="var-count" class="badge">0</span>
       </button>
       <div id="vars-box" class="acc-body" hidden>
-        <p class="hint">Diese Variablen sucht die KI in jedem PDF und sie bilden die Spalten der Ergebnistabelle. Ein sprechender Name und ein Hinweis für die KI verbessern die Trefferqualität. Mit „je Position“ liest die KI einen Wert für jede Tabellenzeile des Dokuments (z. B. Leistungskategorie, Menge, Einzelpreis); jede Position wird eine eigene Zeile in Tabelle und Excel, die übrigen Werte stehen in jeder Zeile. Das Regex-Muster wird genutzt, wenn die KI nicht erreichbar ist oder „Keine KI“ gewählt ist; mit einer Klammergruppe <code>( )</code> zählt nur deren Inhalt. Enter legt eine neue Zeile an.</p>
+        <p class="hint">Diese Variablen sucht die KI in jedem PDF und sie bilden die Spalten der Ergebnistabelle. Ein sprechender Name und ein Hinweis für die KI verbessern die Trefferqualität. „Vorkommen“ legt fest, wie oft ein Wert im Dokument steht: „einmal“ je Dokument (z. B. Abrufnummer), „je Position“ für jede Tabellenzeile (z. B. Leistungskategorie, Menge) oder „mehrfach“, wenn es mehrere Werte gibt, die alle für jede Position gelten (z. B. mehrere Projekt-IDs). Tabelle und Excel zeigen eine Zeile je Kombination. Mit „mehrfach“ stehen Beträge je Position deshalb mehrmals da und dürfen nicht einfach summiert werden. Das Regex-Muster wird genutzt, wenn die KI nicht erreichbar ist oder „Keine KI“ gewählt ist; mit einer Klammergruppe <code>( )</code> zählt nur deren Inhalt. Enter legt eine neue Zeile an.</p>
         <div id="var-list"></div>
         <button id="add-var" class="secondary">+ Variable hinzufügen</button>
         <div id="var-msg" class="msg"></div>

@@ -18,9 +18,11 @@ DEFAULT_SYSTEM_PROMPT = (
 ROWS_KEY = "positionen"
 
 
-def split_variables(variables: list[dict]) -> tuple[list[dict], list[dict]]:
-    """(Werte je Dokument, Werte je Position)"""
-    return [v for v in variables if not v.get("per_row")], [v for v in variables if v.get("per_row")]
+def split_variables(variables: list[dict]) -> tuple[list[dict], list[dict], list[dict]]:
+    """(einmal je Dokument, mehrfach je Dokument, je Position)"""
+    def having(scope):
+        return [v for v in variables if v.get("scope", "once") == scope]
+    return having("once"), having("multi"), having("row")
 
 
 def _keys(variables: list[dict]) -> str:
@@ -29,16 +31,19 @@ def _keys(variables: list[dict]) -> str:
 
 def _answer_keys(variables: list[dict]) -> str:
     """Schlüssel der Antwort: Variablen je Dokument und, falls nötig, die Liste der Positionen."""
-    doc_vars, row_vars = split_variables(variables)
-    return _keys(doc_vars + ([{"name": ROWS_KEY}] if row_vars else []))
+    doc_vars, multi_vars, row_vars = split_variables(variables)
+    return _keys(doc_vars + multi_vars + ([{"name": ROWS_KEY}] if row_vars else []))
 
 
 def format_rule(variables: list[dict]) -> str:
-    doc_vars, row_vars = split_variables(variables)
+    doc_vars, multi_vars, row_vars = split_variables(variables)
     rule = ("VERBINDLICHES ANTWORTFORMAT: Antworte nur mit einem JSON-Objekt. Es enthält genau diese Schlüssel, "
             f"wörtlich so geschrieben: {_answer_keys(variables)}. ")
     if doc_vars:
         rule += f'Die Werte von {_keys(doc_vars)} sind jeweils ein Objekt {{"wert": ..., "fundstelle": ...}}. '
+    if multi_vars:
+        rule += (f'Die Werte von {_keys(multi_vars)} sind jeweils eine Liste mit einem Objekt '
+                 '{"wert": ..., "fundstelle": ...} je gefundenem Wert, ohne Treffer eine leere Liste. ')
     if row_vars:
         rule += (f'"{ROWS_KEY}" ist eine Liste mit einem Objekt je Tabellenzeile (Position). Jedes dieser Objekte enthält '
                  f'genau die Schlüssel {_keys(row_vars)}, jeweils als {{"wert": ..., "fundstelle": ...}}. ')
@@ -51,12 +56,15 @@ def _describe(v: dict) -> str:
 
 
 def build_messages(text: str, variables: list[dict], system_prompt: str | None = None) -> list[dict]:
-    doc_vars, row_vars = split_variables(variables)
+    doc_vars, multi_vars, row_vars = split_variables(variables)
     # Das Antwortformat hängt immer hinten am System-Prompt, damit ein angepasster Prompt es nicht aushebelt
     system = (system_prompt or DEFAULT_SYSTEM_PROMPT) + "\n\n" + format_rule(variables)
     task = []
     if doc_vars:
         task.append("Extrahiere diese Werte einmal je Dokument:\n" + "\n".join(map(_describe, doc_vars)))
+    if multi_vars:
+        task.append("Diese Werte können im Dokument mehrfach vorkommen. Liste jeden verschiedenen Wert genau einmal auf, "
+                    "auch wenn mehrere Werte in einer Zeile stehen:\n" + "\n".join(map(_describe, multi_vars)))
     if row_vars:
         task.append(f'Extrahiere diese Werte für jede Tabellenzeile (Position) und liste sie unter "{ROWS_KEY}":\n'
                     + "\n".join(map(_describe, row_vars)))
@@ -97,8 +105,11 @@ def _object_schema(variables: list[dict]) -> dict:
 
 def response_schema(variables: list[dict]) -> dict:
     """OpenAI-kompatibles JSON-Schema (von Ollama, vLLM, LM Studio unterstützt)."""
-    doc_vars, row_vars = split_variables(variables)
+    doc_vars, multi_vars, row_vars = split_variables(variables)
     schema = _object_schema(doc_vars)
+    for v in multi_vars:
+        schema["properties"][v["name"]] = {"type": "array", "items": _cell_schema(v)}
+        schema["required"].append(v["name"])
     if row_vars:
         schema["properties"][ROWS_KEY] = {"type": "array", "items": _object_schema(row_vars)}
         schema["required"].append(ROWS_KEY)

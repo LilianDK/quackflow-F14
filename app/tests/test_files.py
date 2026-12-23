@@ -33,7 +33,7 @@ def test_zip_invalid():
 
 def test_excel_rows_per_position():
     variables = [{"name": "Abruf", "type": "alnum"}, {"name": "Datum", "type": "date"},
-                 {"name": "Menge", "type": "number", "per_row": True}, {"name": "Ok", "type": "boolean"}]
+                 {"name": "Menge", "type": "number", "scope": "row"}, {"name": "Ok", "type": "boolean"}]
     results = [{"filename": "a.pdf", "values": {"Abruf": "A1", "Datum": "2026-03-15", "Ok": True},
                 "rows": [{"Menge": 2}, {"Menge": 5}], "method": "ki", "note": None},
                {"filename": "b.pdf", "values": None, "rows": None, "method": None, "error": "kaputt"}]

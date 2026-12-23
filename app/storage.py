@@ -5,6 +5,7 @@ from pathlib import Path
 
 import config
 from llm import DEFAULT_SYSTEM_PROMPT
+from value_types import with_scope
 
 VARIABLES_FILE = Path(config.DATA_DIR) / "variables.json"
 SYSTEM_PROMPT_FILE = Path(config.DATA_DIR) / "system_prompt.txt"
@@ -23,8 +24,8 @@ def _write(path: Path, text: str) -> None:
 
 def load_variables() -> list[dict]:
     if VARIABLES_FILE.exists():
-        return [_drop_stale_hint(v) for v in json.loads(VARIABLES_FILE.read_text(encoding="utf-8"))]
-    return DEFAULT_VARIABLES
+        return [with_scope(_drop_stale_hint(v)) for v in json.loads(VARIABLES_FILE.read_text(encoding="utf-8"))]
+    return [with_scope(v) for v in DEFAULT_VARIABLES]
 
 
 def _drop_stale_hint(v: dict) -> dict:

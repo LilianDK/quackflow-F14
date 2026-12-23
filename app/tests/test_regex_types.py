@@ -1,6 +1,6 @@
 import pytest
 
-from regex_extract import extract_rows_with_regex, extract_with_regex
+from regex_extract import extract_multi_with_regex, extract_rows_with_regex, extract_with_regex
 from value_types import coerce
 
 TEXT = "Rechnung\nGesamtpreis 21,89 €\nDatum: 01.02.2026\nIBAN DE89 3704 0044 0532 0130 00\nAuftragsnummer: 318071565737"
@@ -36,3 +36,18 @@ def test_rows_from_own_patterns():
 ])
 def test_coerce(value, vtype, expected):
     assert coerce(value, vtype) == expected
+
+
+@pytest.mark.parametrize("text,variable,expected", [
+    ("Projekt-ID: P-100, P-200 und P-300", {"type": "alnum"}, ["P-100", "P-200", "P-300"]),
+    ("Projekt-IDs: P-100;P-200\nProjekt-ID: p-100", {"type": "alnum"}, ["P-100", "P-200"]),
+    ("Projekt-ID P-100 und Beratung\nProjekt-ID siehe Anhang", {"type": "alnum"}, ["P-100"]),
+    ("Projekte: P-100, P-200\n", {"type": "alnum", "regex": r"Projekte:\s*(.+)"}, ["P-100", "P-200"]),
+    ("Projekt-ID: 4711, 4712", {"type": "number"}, [4711, 4712]),
+    ("Projekt-ID: Muster, Meier GmbH\n", {"type": "text"}, ["Muster, Meier GmbH"]),
+    ("01.02.2026 bis 03.02.2026", {"type": "date"}, ["2026-02-01", "2026-02-03"]),
+    ("nichts", {"type": "alnum"}, []),
+])
+def test_multi_values(text, variable, expected):
+    found = extract_multi_with_regex(text, [{"name": "Projekt-ID", **variable}])
+    assert [c["value"] for c in found["Projekt-ID"]] == expected

@@ -28,7 +28,7 @@ Dann http://localhost:8765 öffnen. Oben rechts zeigt die Seite, ob Extractor un
    Die Definition wird in `data/variables.json` gespeichert.
 2. **PDFs hochladen**: per Drag & Drop, auch mehrere. Sie werden nacheinander verarbeitet.
 3. **Prüfen**: Rechts wird das PDF angezeigt. Die erkannten Werte sind darin orange markiert, in der Tabelle haben diese Zellen einen orangen Rand.
-4. **Excel exportieren**: Blatt „Ergebnisse“ (eine Zeile pro PDF) und Blatt „Variablen“ (die verwendete Definition).
+4. **Excel exportieren**: Blatt „Ergebnisse“ (eine Zeile pro PDF, Position oder Kombination) und Blatt „Variablen“ (die verwendete Definition).
 
 ## API
 
@@ -72,9 +72,18 @@ Dokument, Variablen mit „IBAN“ im Namen die erste IBAN. Variablen ohne Muste
 
 ## Tabellen mit mehreren Positionen
 
-Unter „Variablen verwalten“ bei jeder Variable, die pro Tabellenzeile vorkommt (z. B. Leistungskategorie, Menge,
-Einzelpreis), den Haken „je Position“ setzen. Die KI liefert dann eine Liste von Positionen; jede Position wird eine
-eigene Zeile in der Ergebnistabelle und in Excel, Werte ohne Haken (z. B. Abrufnummer) stehen in jeder Zeile.
+Unter „Variablen verwalten“ legt die Spalte „Vorkommen“ fest, wie oft ein Wert im Dokument steht:
+
+| Vorkommen | Bedeutung | Beispiel |
+|---|---|---|
+| einmal | ein Wert je Dokument, steht in jeder Zeile | Abrufnummer |
+| mehrfach | mehrere Werte je Dokument, jeder gilt für alle Positionen | Projekt-IDs |
+| je Position | eigener Wert je Tabellenzeile | Leistungskategorie, Menge, Einzelpreis |
+
+Ergebnistabelle und Excel enthalten eine Zeile je Kombination: zwei Projekt-IDs und drei Positionen ergeben sechs Zeilen.
+Beträge je Position stehen dann mehrmals da, eine einfache Summe über die Spalte wäre zu hoch. Per Regex nimmt „mehrfach“
+alle verschiedenen Treffer des Musters (z. B. `P-\d+`), „je Position“ ordnet den n-ten Treffer der n-ten Zeile zu.
+
 Der „Hinweis für die KI“ je Variable und der System-Prompt erklären der KI, was gemeint ist (z. B. „netto, nicht
 brutto“ oder „Summenzeilen ignorieren“). Das Antwortformat ergänzt die App selbst, es gehört nicht in den Prompt.
 
