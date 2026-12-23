@@ -6,6 +6,7 @@ import { initVariables, renderVars } from "./variables.js";
 import { initPrompt, renderPromptState } from "./prompt.js";
 import { initProfiles, renderProfile } from "./profiles.js";
 import { initUpload } from "./upload.js";
+import { initParade } from "./parade.js";
 import { initResults, renderResults } from "./results.js";
 import { initMethod, initTheme } from "./settings.js";
 import { checkHealth } from "./health.js";
@@ -19,6 +20,7 @@ initProfiles();
 initUpload();
 initResults();
 initNotes();
+initParade();
 
 let profiles;
 [state.variables, state.systemPrompt, profiles] = await Promise.all([api.getVariables(), api.getSystemPrompt(), api.getProfiles()]);

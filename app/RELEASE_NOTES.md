@@ -79,7 +79,7 @@ Dieses Release bringt zwei Neuerungen: Einstellungen lassen sich als Extraction 
 - „+ Neues Profil“ beginnt mit leeren Variablen und dem Standard-Prompt. Gingen dabei ungespeicherte Einstellungen verloren, warnt die App vorher
 - Versionen: Änderungen an einem Profil werden als nächste Version gespeichert, ältere bleiben erhalten und ladbar. Die Unterschiede zur Vorversion werden angezeigt
 - Profile sind für alle sichtbar, nach Kunde gruppiert und durchsuchbar. Sie werden archiviert statt gelöscht
-- Enten: Solange die KI ein Dokument liest, läuft eine Entenfamilie mit der Flagge „extraktion ongoing“ über den Bildschirm. Die App bleibt dabei normal bedienbar. Wer im Betriebssystem Bewegungen reduziert hat, sieht die Enten still stehen
+- Enten: Läuft nichts, sitzen die Entchen nebeneinander auf der Statusmeldung. Sobald die KI ein Dokument liest, stehen sie auf und laufen mit der Flagge „extraktion ongoing“ über den Bildschirm, danach kommen sie zurück. Die App bleibt dabei normal bedienbar. Wer im Betriebssystem Bewegungen reduziert hat, sieht die Entchen sitzen bleiben und während des Laufs die Flagge zeigen
 - Geändert: Variablen und System-Prompt gelten jetzt je Browser statt für alle. Die bisherigen gemeinsamen Einstellungen sind der Startwert. Geteilt werden Einstellungen über Profile
 - Geändert: Variablen und System-Prompt stehen unter der Überschrift „Profil konfigurieren“
 
