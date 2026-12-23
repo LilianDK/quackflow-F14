@@ -86,22 +86,24 @@ class _KIError(Exception):
 async def _find_values(text: str, method: str, variables: list[dict]) -> Extraction:
     if method == "regex":
         return _with_regex(text, variables)
+    settings = storage.load_llm_settings()
     try:
-        found = await _with_ki(text, variables)
-    except (httpx.HTTPError, ValueError, KeyError) as exc:  # Netzwerk-, HTTP- oder JSON-Fehler der KI
+        found = await _with_ki(text, variables, settings)
+    except (httpx.HTTPError, llm.ApiKeyError, ValueError, KeyError) as exc:  # Netzwerk-, HTTP- oder JSON-Fehler der KI
+        error = llm.error_text(exc, settings).rstrip(".")
         if method == "ki":
-            raise _KIError(llm.error_text(exc))
+            raise _KIError(error)
         found = _with_regex(text, variables)
-        found.note(f"{llm.error_text(exc)}. Ersatzweise per Regex ausgelesen.")
+        found.note(f"{error}. Ersatzweise per Regex ausgelesen.")
         return found
     if method == "auto":
         _fill_gaps_with_regex(found, text, variables)
     return found
 
 
-async def _with_ki(text: str, variables: list[dict]) -> Extraction:
+async def _with_ki(text: str, variables: list[dict], settings) -> Extraction:
     values, quotes, info = await llm.extract_variables(
-        text, variables, storage.load_system_prompt(), storage.load_llm_settings())
+        text, variables, storage.load_system_prompt(), settings)
     found = Extraction(values, quotes, info["rows"])
     found.note(_ki_hint(values, info))
     return found
