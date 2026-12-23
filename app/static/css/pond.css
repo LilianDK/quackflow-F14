@@ -1,0 +1,103 @@
+/* Ententeich: Warteanimation während eines KI-Laufs.
+   Farben und Höhe kommen aus theme.css, Aufbau der Szene aus js/pond.js. */
+
+.pond { margin-bottom: var(--space-3); border: var(--border-width) solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
+.pond-text { margin: 0; padding: var(--space-2) var(--space-3); background: var(--surface-2); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.pond-waiting { color: var(--muted); }
+.pond-scene {
+  position: relative; height: var(--pond-height); overflow: hidden;
+  container-type: inline-size;   /* 100cqw = Breite des Teichs */
+  background: linear-gradient(var(--pond-sky-top), var(--pond-sky));
+}
+.pond-scene > * { position: absolute; }
+
+/* ---------- Wasser ---------- */
+.wave {
+  left: -80px; right: 0; bottom: 0;
+  -webkit-mask: url("../img/wave.svg") 0 0 / 80px 8px repeat-x, linear-gradient(#000 0 0) 0 7px / 100% 100% no-repeat;
+  mask: url("../img/wave.svg") 0 0 / 80px 8px repeat-x, linear-gradient(#000 0 0) 0 7px / 100% 100% no-repeat;
+  animation: wave 5s linear infinite;
+}
+.wave-back  { height: 80px; background: var(--pond-water-back); animation-duration: 7s; }
+.wave-mid   { height: 52px; background: var(--pond-water-mid); animation-direction: reverse; }
+.wave-front { height: 24px; background: var(--pond-water-front); animation-duration: 3.6s; }
+@keyframes wave { to { transform: translateX(80px); } }
+
+/* ---------- Ente ---------- */
+.duck { display: block; width: 100%; overflow: visible; transform-origin: 50% 80%; animation: bob 1.8s ease-in-out infinite alternate; }
+.duck-body, .duck-wing { fill: var(--duck); stroke: var(--duck-line); stroke-width: 2; stroke-linejoin: round; }
+.duck-beak, .duck-feet { fill: var(--duck-beak); stroke: var(--duck-beak-line); stroke-width: 1.5; stroke-linejoin: round; }
+.duck-cheek { fill: var(--duck-cheek); }
+.duck-feet { visibility: hidden; }
+.duck-wing { transform-origin: 40px 39px; animation: flap 3.2s ease-in-out infinite; }
+.duck-eye { animation: blink 4.3s infinite; }
+@keyframes bob { from { transform: translateY(-1px) rotate(-3deg); } to { transform: translateY(2px) rotate(3deg); } }
+@keyframes flap { 0%, 70%, 100% { transform: none; } 76%, 88% { transform: rotate(28deg); } 82%, 94% { transform: rotate(4deg); } }
+@keyframes blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(0.1); } }
+
+/* ---------- Familie: schwimmt hin, dreht außerhalb des Bilds um und kommt zurück ---------- */
+.family { left: 0; bottom: 34px; display: flex; align-items: flex-end; gap: 8px; width: 170px; animation: swim 26s linear -3s infinite; }
+.mother { width: 66px; }
+.duckling { width: 44px; margin-bottom: 4px; }
+.duckling .duck { animation-duration: 1.3s; }
+.duckling:nth-child(2) .duck { animation-delay: -0.6s; }
+.hop { animation: hop 4.4s ease-in-out infinite; }
+@keyframes swim {
+  0% { transform: translateX(-180px); }
+  49.9% { transform: translateX(calc(100cqw + 10px)); }
+  50% { transform: translateX(calc(100cqw + 10px)) scaleX(-1); }
+  99.9% { transform: translateX(-180px) scaleX(-1); }
+  100% { transform: translateX(-180px); }
+}
+@keyframes hop { 0%, 60%, 76%, 100% { transform: none; } 68% { transform: translateY(-16px) rotate(-10deg); } }
+
+/* ---------- Zwei Entchen spielen Ball: ein Wurf dauert 1,2 s ---------- */
+.players { left: min(62%, 100% - 160px); bottom: 64px; width: 150px; height: 40px; }
+.player { position: absolute; left: 0; bottom: 0; width: 44px; animation: header 2.4s ease-in-out infinite; }
+.player.mirrored { left: auto; right: 0; animation-delay: -1.2s; }
+.player.mirrored .duck { scale: -1 1; }
+.ball-x { position: absolute; left: 32px; bottom: 36px; width: 14px; animation: ball-x 1.2s linear infinite alternate; }
+.ball-y { animation: ball-y 1.2s infinite; }
+.ball { display: block; animation: spin 2.4s linear infinite; }
+@keyframes header { 0%, 100% { transform: translateY(-4px); } 14%, 80% { transform: none; } 92% { transform: translateY(3px); } }
+@keyframes ball-x { to { transform: translateX(72px); } }
+@keyframes ball-y {
+  0%, 100% { transform: none; animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); }
+  50% { transform: translateY(-26px); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- Köpfchen in das Wasser, Schwänzchen in die Höh ---------- */
+.diver { left: 20%; bottom: 7px; width: 50px; }
+.diver .duck { transform-origin: 46% 66%; animation: dive 7s ease-in-out infinite; }
+.diver .duck-feet { transform-origin: 28px 51px; animation: paddle 0.35s ease-in-out infinite alternate, feet 7s step-end infinite; }
+.diver i { position: absolute; bottom: 18px; width: 5px; height: 7px; border-radius: 50% 50% 50% 50% / 70% 70% 40% 40%; background: var(--pond-drop); opacity: 0; animation: splash 7s ease-out infinite; }
+.diver .drop-l { left: 14px; --dx: -16px; --dy: -20px; }
+.diver .drop-m { left: 30px; --dx: 4px; --dy: -30px; }
+.diver .drop-r { left: 42px; --dx: 20px; --dy: -18px; }
+@keyframes dive {
+  0%, 100% { transform: rotate(-3deg); }
+  12% { transform: rotate(4deg); }
+  22% { transform: translateY(-4px) rotate(-8deg); }
+  30% { transform: translateY(-7px) rotate(112deg); }
+  38%, 50% { transform: translateY(-7px) rotate(104deg); }
+  44%, 56% { transform: translateY(-7px) rotate(118deg); }
+  64% { transform: translateY(-3px) rotate(-10deg); }
+  70% { transform: rotate(6deg); }
+  76% { transform: rotate(-6deg); }
+}
+@keyframes feet { 0%, 62% { visibility: hidden; } 25% { visibility: visible; } }
+@keyframes paddle { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+@keyframes splash {
+  0%, 26%, 60% { opacity: 0; transform: none; }
+  28%, 62% { opacity: 1; transform: none; }
+  33%, 67% { opacity: 1; transform: translate(var(--dx), var(--dy)); }
+  38%, 72%, 100% { opacity: 0; transform: translate(calc(var(--dx) * 1.4), 4px); }
+}
+
+/* Wer im Betriebssystem Bewegungen reduziert hat, sieht ein stilles Bild */
+@media (prefers-reduced-motion: reduce) {
+  .pond-scene, .pond-scene * { animation: none !important; }
+  .family { transform: translateX(calc(50cqw - 85px)); }
+  .ball-y { transform: translate(36px, -18px); }
+}

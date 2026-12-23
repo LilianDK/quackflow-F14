@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pond.css">
 </head>
 <body>
 <header class="topbar">
@@ -125,6 +126,11 @@
     <span class="spacer"></span>
     <button id="clear" class="secondary">Leeren</button>
     <button id="export" class="secondary" disabled>Excel exportieren</button>
+  </div>
+  <!-- Ententeich, solange die KI liest (js/pond.js) -->
+  <div id="pond" class="pond" hidden>
+    <div id="pond-scene" class="pond-scene" aria-hidden="true"></div>
+    <p id="pond-text" class="pond-text" role="status"></p>
   </div>
   <div id="table-wrap" class="table-wrap">
     <table class="results">

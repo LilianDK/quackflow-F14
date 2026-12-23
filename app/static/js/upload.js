@@ -63,12 +63,14 @@ async function handleFiles(fileList) {
 }
 
 async function processOne(entry) {
+  const method = $("method").value;
   entry.running = true;
+  state.kiEntry = method === "regex" ? null : entry;
   renderResults();
   Object.assign(entry, { values: null, rows: null, error: null, note: null, found: [], method: null });
   let pdf = null;
   try {
-    const { pdf_base64, ...body } = await api.process(entry.file, $("method").value);
+    const { pdf_base64, ...body } = await api.process(entry.file, method);
     Object.assign(entry, body);
     if (pdf_base64) pdf = new Blob([base64ToBytes(pdf_base64)], { type: "application/pdf" });
   } catch (err) {
@@ -80,6 +82,7 @@ async function processOne(entry) {
   if (state.selectedId === entry.id) showPdf(entry);
   setTimeout(() => URL.revokeObjectURL(previous), 1000);
   entry.running = false;
+  state.kiEntry = null;
   renderResults();
 }
 

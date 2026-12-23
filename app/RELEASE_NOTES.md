@@ -63,6 +63,9 @@ quackflow-F14 liest Werte aus PDF-Dokumenten aus. Anwender:innen legen fest, wel
 
 ## Versionen
 
+### 1.16.0
+- Solange die KI ein Dokument liest, schwimmen und spielen über der Ergebnistabelle kleine gelbe Entchen. Darunter steht, welches Dokument gerade gelesen wird und wie viele noch warten. Wer im Betriebssystem Bewegungen reduziert hat, sieht ein stilles Bild
+
 ### 1.15.0
 - Variablen „mehrfach“: mehrere Werte je Dokument, die alle für jede Position gelten (z. B. mehrere Projekt-IDs für alle Leistungskategorien). Tabelle und Excel zeigen eine Zeile je Kombination
 - Statt des Hakens „je Position“ gibt es je Variable die Auswahl „einmal“, „mehrfach“ oder „je Position“. Gespeicherte Variablen werden automatisch übernommen
