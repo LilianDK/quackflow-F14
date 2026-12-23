@@ -242,6 +242,7 @@ app/                      Haupt-API und Oberfläche
   pipeline.py             ein PDF verarbeiten: Text -> KI oder Regex -> Markierung
   llm/prompts.py          was an die KI geht (System-Prompt, Aufgabe, Antwortschema)
   llm/answer.py           was zurückkommt (JSON lösen, Werte den Variablen zuordnen)
+  llm/api_key.py          API-Schlüssel bereinigen, Hinweise bei abgelehntem Zugriff
   llm/client.py           HTTP-Aufrufe an die KI, Verbindungstest, Fehlertexte
   regex_extract.py        Extraktion ohne KI
   value_types.py          Variablentypen und Umwandlung der Werte

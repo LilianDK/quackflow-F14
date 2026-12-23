@@ -4,6 +4,7 @@ import httpx
 import config
 import tracing
 
+from . import api_key
 from .answer import has_expected_keys, read_answer
 from .prompts import build_messages, format_rule, response_schema
 
@@ -58,17 +59,13 @@ def _usage(usage: dict) -> dict | None:
 
 
 async def _complete(client: httpx.AsyncClient, s, payload: dict) -> dict:
-    resp = await client.post(f"{s.base_url}/chat/completions", json=payload, headers=_headers(s))
+    resp = await client.post(f"{s.base_url}/chat/completions", json=payload, headers=api_key.headers(s.api_key))
     if resp.status_code in (400, 422) and payload.get("response_format", {}).get("type") == "json_schema":
         # Server kennt kein JSON-Schema: einfacher JSON-Modus
         payload["response_format"] = {"type": "json_object"}
-        resp = await client.post(f"{s.base_url}/chat/completions", json=payload, headers=_headers(s))
+        resp = await client.post(f"{s.base_url}/chat/completions", json=payload, headers=api_key.headers(s.api_key))
     resp.raise_for_status()
     return resp.json()
-
-
-def _headers(s) -> dict:
-    return {"Authorization": f"Bearer {s.api_key}"} if s.api_key else {}
 
 
 async def check(s) -> dict:
@@ -76,11 +73,15 @@ async def check(s) -> dict:
     result = {"llm_base_url": s.base_url, "llm_model": s.model}
     try:
         async with httpx.AsyncClient(timeout=5, verify=s.verify_tls) as client:
-            r = await client.get(f"{s.base_url}/models", headers=_headers(s))
+            r = await client.get(f"{s.base_url}/models", headers=api_key.headers(s.api_key))
+    except api_key.ApiKeyError as exc:
+        return {**result, "llm": f"nicht nutzbar ({exc})"}
     except httpx.HTTPError as exc:
         if _is_certificate_error(exc):
             return {**result, "llm": f"nicht erreichbar ({CERTIFICATE_HINT})"}
         return {**result, "llm": f"nicht erreichbar ({exc.__class__.__name__})"}
+    if r.status_code in (401, 403):
+        return {**result, "llm": f"lehnt den Zugriff ab ({r.status_code}). {api_key.describe(s.api_key)}".rstrip(".")}
     if r.status_code != 200:
         return {**result, "llm": f"Fehler {r.status_code}"}
     try:
@@ -91,15 +92,20 @@ async def check(s) -> dict:
     return {**result, "llm": "ok" if not models or wanted & set(models) else "model_missing", "llm_models": models}
 
 
-def error_text(exc: Exception) -> str:
-    """KI-Fehler in einen lesbaren Satz übersetzen."""
+def error_text(exc: Exception, s) -> str:
+    """KI-Fehler in einen lesbaren Satz übersetzen. s: storage.LLMSettings."""
+    if isinstance(exc, api_key.ApiKeyError):
+        return f"KI-Fehler: {exc}"
     if isinstance(exc, httpx.HTTPStatusError):
         try:  # OpenAI-/Ollama-Fehlerformat
             detail = exc.response.json().get("error", {})
             detail = detail.get("message") if isinstance(detail, dict) else detail
         except ValueError:
             detail = None
-        return f"KI-Fehler {exc.response.status_code}: {detail or exc.response.text[:300]}"
+        text = api_key.redact(str(detail or exc.response.text[:300]), s.api_key)
+        if exc.response.status_code in (401, 403):
+            return f"KI-Fehler {exc.response.status_code}: {text.rstrip('.')}. {api_key.describe(s.api_key)}"
+        return f"KI-Fehler {exc.response.status_code}: {text}"
     if isinstance(exc, httpx.HTTPError):
         if _is_certificate_error(exc):
             return f"KI nicht erreichbar: {CERTIFICATE_HINT}"

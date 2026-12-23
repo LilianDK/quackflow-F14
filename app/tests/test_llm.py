@@ -101,5 +101,5 @@ def test_check_finds_model_with_latest_suffix(servers):
 def test_error_text():
     import httpx
     resp = httpx.Response(500, json={"error": {"message": "kaputt"}}, request=httpx.Request("POST", "http://x"))
-    assert llm.error_text(httpx.HTTPStatusError("x", request=resp.request, response=resp)) == "KI-Fehler 500: kaputt"
-    assert llm.error_text(ValueError("x")).startswith("KI-Antwort war kein gültiges JSON")
+    assert llm.error_text(httpx.HTTPStatusError("x", request=resp.request, response=resp), SETTINGS) == "KI-Fehler 500: kaputt"
+    assert llm.error_text(ValueError("x"), SETTINGS).startswith("KI-Antwort war kein gültiges JSON")

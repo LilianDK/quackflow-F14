@@ -62,6 +62,10 @@ quackflow-F14 liest Werte aus PDF-Dokumenten aus. Anwender:innen legen fest, wel
 
 ## Versionen
 
+### 1.14.0
+- Lehnt der KI-Server den Zugriff ab, zeigt die App, ob kein API-Schlüssel angekommen ist oder ein vorhandener abgelehnt wird, mit Hinweisen auf typische Fehler. Der Schlüssel selbst wird nie angezeigt
+- Leerzeichen, Zeilenumbrüche, Anführungszeichen und „Bearer“ um den API-Schlüssel herum werden automatisch entfernt
+
 ### 1.13.0
 - Zertifikatsprüfung der KI-Verbindung heißt wie bei firefly-ARC: LLM_VERIFY_TLS bzw. im Chart llm.verifyTls (die bisherigen Namen gelten weiter)
 - Verständlicher Hinweis, wenn das Zertifikat des KI-Servers nicht anerkannt wird
