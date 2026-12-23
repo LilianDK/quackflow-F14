@@ -1,5 +1,5 @@
-/* Ententeich: Warteanimation während eines KI-Laufs.
-   Farben und Höhe kommen aus theme.css, Aufbau der Szene aus js/pond.js. */
+/* Ententeich und Entenmarsch: Warteanimation während eines KI-Laufs.
+   Farben und Höhe kommen aus theme.css, Aufbau aus js/pond.js und js/parade.js. */
 
 .pond { margin-bottom: var(--space-3); border: var(--border-width) solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
 .pond-text { margin: 0; padding: var(--space-2) var(--space-3); background: var(--surface-2); font-size: var(--text-sm); overflow-wrap: anywhere; }
@@ -94,6 +94,22 @@
   33%, 67% { opacity: 1; transform: translate(var(--dx), var(--dy)); }
   38%, 72%, 100% { opacity: 0; transform: translate(calc(var(--dx) * 1.4), 4px); }
 }
+
+/* ---------- Entenmarsch über die ganze Seite (js/parade.js) ---------- */
+body { position: relative; }
+.parade { position: absolute; inset: 0; z-index: 15; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.4s; }
+.parade.on { opacity: 1; }
+.walkers { position: absolute; left: 0; display: flex; align-items: flex-end; gap: 6px; will-change: transform; }
+.walker { width: 40px; margin-bottom: -2px; }
+.walker-mother { width: 58px; margin-bottom: -3px; }
+.walker .duck { transform-origin: 50% 95%; animation: waddle 0.36s ease-in-out infinite alternate; }
+.walker .duck-feet { visibility: visible; }
+.walker .leg { transform-origin: 50% 0; transform-box: fill-box; animation: step 0.36s ease-in-out infinite alternate; }
+.walker .leg:last-child { animation-direction: alternate-reverse; }
+.walker:nth-child(even) .duck, .walker:nth-child(even) .leg { animation-delay: -0.2s; }
+.walker-mother .duck, .walker-mother .leg { animation-duration: 0.48s; }
+@keyframes waddle { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@keyframes step { from { transform: rotate(32deg); } to { transform: rotate(-32deg); } }
 
 /* Wer im Betriebssystem Bewegungen reduziert hat, sieht ein stilles Bild */
 @media (prefers-reduced-motion: reduce) {

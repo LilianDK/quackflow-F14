@@ -269,7 +269,7 @@ app/                      Haupt-API und Oberfläche
     css/theme.css         Design-Stellschrauben
     css/base.css          Schrift, Buttons, Eingabefelder
     css/layout.css        Kopfzeile, Spalten, Boxen, Handy-Ansicht
-    css/pond.css          Ententeich: Warteanimation während eines KI-Laufs
+    css/pond.css          Ententeich und Entenmarsch: Warteanimation während eines KI-Laufs
     css/components.css    einzelne Bereiche (Variablen, Upload, Tabelle, PDF-Ansicht)
     js/main.js            Einstieg, lädt die übrigen Module
     js/*.js               je Bereich ein Modul (variables, prompt, upload, results, viewer …)
