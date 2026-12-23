@@ -34,8 +34,8 @@ class Extraction:
             self.notes.append(text)
 
 
-async def process_pdf(filename: str, data: bytes, method: str, variables: list[dict]) -> dict:
-    """method: "ki" = nur KI, "regex" = nur reguläre Ausdrücke, "auto" = KI, Lücken und Ausfälle per Regex."""
+async def process_pdf(filename: str, data: bytes, method: str, variables: list[dict], system_prompt: str = "") -> dict:
+    """system_prompt: leer = Standard. method: "ki" = nur KI, "regex" = nur reguläre Ausdrücke, "auto" = KI, Lücken und Ausfälle per Regex."""
     result = {"filename": filename, "values": None, "rows": None, "error": None,
               "page_count": None, "method": None, "note": None, "found": []}
 
@@ -51,7 +51,7 @@ async def process_pdf(filename: str, data: bytes, method: str, variables: list[d
 
     # 2) Werte finden
     try:
-        found = await _find_values(text, method, variables)
+        found = await _find_values(text, method, variables, system_prompt)
     except _KIError as exc:
         result["error"] = str(exc)
         return result
@@ -102,12 +102,12 @@ class _KIError(Exception):
     """KI ausgefallen und Methode "nur KI": kein Ersatz per Regex."""
 
 
-async def _find_values(text: str, method: str, variables: list[dict]) -> Extraction:
+async def _find_values(text: str, method: str, variables: list[dict], system_prompt: str = "") -> Extraction:
     if method == "regex":
         return _with_regex(text, variables)
     settings = storage.load_llm_settings()
     try:
-        found = await _with_ki(text, variables, settings)
+        found = await _with_ki(text, variables, system_prompt, settings)
     except (httpx.HTTPError, llm.ApiKeyError, ValueError, KeyError) as exc:  # Netzwerk-, HTTP- oder JSON-Fehler der KI
         error = llm.error_text(exc, settings).rstrip(".")
         if method == "ki":
@@ -120,9 +120,9 @@ async def _find_values(text: str, method: str, variables: list[dict]) -> Extract
     return found
 
 
-async def _with_ki(text: str, variables: list[dict], settings) -> Extraction:
+async def _with_ki(text: str, variables: list[dict], system_prompt: str, settings) -> Extraction:
     values, quotes, info = await llm.extract_variables(
-        text, variables, storage.load_system_prompt(), settings)
+        text, variables, system_prompt, settings)
     found = Extraction(values, quotes, info["multi"], info["rows"])
     found.note(_ki_hint(values, info))
     return found

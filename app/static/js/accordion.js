@@ -16,6 +16,11 @@ export function setOpen(name, open) {
   settings.set("acc", { ...settings.get("acc", {}), [name]: open });
 }
 
+/** Aufgeklappten Abschnitt neu füllen, z. B. nach dem Laden eines Profils. */
+export function reopen(name) {
+  if (!item(name).querySelector(".acc-body").hidden) openHandlers[name]?.();
+}
+
 export function initAccordion() {
   document.querySelectorAll(".acc-item").forEach((el) => {
     const name = el.dataset.acc;

@@ -25,7 +25,7 @@ Dann http://localhost:8765 öffnen. Oben rechts zeigt die Seite, ob Extractor un
 ## Bedienung
 
 1. **Variablen definieren**: Name, Beschreibung (Anweisung ans LLM) und Typ (Text, Alphanumerisch, Zahl, Datum, Ja/Nein).
-   Die Definition wird in `data/variables.json` gespeichert.
+   Die Definition gilt für den eigenen Browser (siehe „Extraction Profile“).
 2. **PDFs hochladen**: per Drag & Drop, auch mehrere. Sie werden nacheinander verarbeitet.
 3. **Prüfen**: Rechts wird das PDF angezeigt. Die erkannten Werte sind darin orange markiert, in der Tabelle haben diese Zellen einen orangen Rand.
 4. **Excel exportieren**: Blatt „Ergebnisse“ (eine Zeile pro PDF, Position oder Kombination) und Blatt „Variablen“ (die verwendete Definition).
@@ -37,6 +37,10 @@ Dann http://localhost:8765 öffnen. Oben rechts zeigt die Seite, ob Extractor un
 | extractor | `POST /extract`        | PDF (multipart `file`) → Text je Seite |
 | extractor | `POST /highlight`      | PDF + Fundstellen → PDF mit orangen Markierungen |
 | app       | `GET/PUT /api/variables` | Variablendefinition lesen/speichern  |
+| app       | `GET/POST /api/profiles` | Profile auflisten, neues Profil speichern |
+| app       | `POST /api/profiles/{id}/versions` | aktuelle Einstellungen als nächste Version speichern |
+| app       | `POST /api/profiles/{id}/versions/{n}/load` | Version in die eigenen Einstellungen laden |
+| app       | `PUT /api/profiles/{id}/archived` | Profil archivieren oder wiederherstellen |
 | app       | `POST /api/process`    | PDF → Extractor → LLM → Werte          |
 | app       | `POST /api/export`     | Ergebnisse → `.xlsx`                   |
 | app       | `GET /api/health`      | Erreichbarkeit von Extractor und LLM   |
@@ -86,6 +90,20 @@ alle verschiedenen Treffer des Musters (z. B. `P-\d+`), „je Position“ ordnet
 
 Der „Hinweis für die KI“ je Variable und der System-Prompt erklären der KI, was gemeint ist (z. B. „netto, nicht
 brutto“ oder „Summenzeilen ignorieren“). Das Antwortformat ergänzt die App selbst, es gehört nicht in den Prompt.
+
+## Extraction Profile
+
+Ein Profil enthält Variablen und System-Prompt für eine Art von PDF, dazu Kunde, Name, Beschreibung, Ersteller, Datum und das
+LLM, mit dem es erprobt wurde. Das LLM ist eine Angabe: Läuft gerade ein anderes Modell, zeigt die App einen Hinweis.
+
+- Profile sind für alle sichtbar. Jede Änderung ergibt die nächste Version, gespeicherte Versionen werden nie überschrieben.
+- Laden und Bearbeiten betrifft nur den eigenen Browser. Die App hat keine Anmeldung: Die Oberfläche erzeugt eine zufällige
+  Kennung und schickt sie als Header `X-Workspace` mit. Sie trennt Einstellungen und ist kein Zugriffsschutz. Wer die
+  Browserdaten löscht oder den Browser wechselt, beginnt mit den Startwerten und lädt sein Profil neu.
+- Startwerte sind die gemeinsamen Dateien `variables.json` und `system_prompt.txt`. API-Aufrufe ohne `X-Workspace`
+  lesen und ändern genau diese.
+
+Ablage im Datenordner: `profiles.json` (alle Profile) und `workspaces/<Kennung>/` (Einstellungen je Browser).
 
 ## Versionsnummer und Release Notes
 
@@ -181,7 +199,7 @@ Der Chart liegt in [`charts/quackflowf14`](charts/quackflowf14), aufgebaut wie b
                   ▲
                   └── Argo CD synct ──▶ Namespace quackflowf14:
                          HTTPRoute (Plattform) ─▶ Service ─▶ Deployment app ─▶ Service ─▶ Deployment extractor
-                                                                 └─ PVC data (Variablen, System-Prompt)
+                                                                 └─ PVC data (Profile, Einstellungen)
 ```
 
 * **Werte für den Cluster** stehen in [`values-prod.yaml`](charts/quackflowf14/values-prod.yaml), vor allem
@@ -257,7 +275,8 @@ app/                      Haupt-API und Oberfläche
   value_types.py          Variablentypen und Umwandlung der Werte
   archive.py              PDFs aus ZIP-Archiven holen
   extractor_client.py     Aufrufe an den Extractor
-  storage.py              Variablen und System-Prompt speichern, KI-Verbindung aus der .env
+  storage.py              Variablen und System-Prompt je Browser speichern, KI-Verbindung aus der .env
+  profiles.py             Profile mit Kunde und Versionen
   models.py               Datenmodelle der API
   excel.py                Excel-Export
   tracing.py              optionales Langfuse-Tracing
@@ -269,6 +288,7 @@ app/                      Haupt-API und Oberfläche
     css/base.css          Schrift, Buttons, Eingabefelder
     css/layout.css        Kopfzeile, Spalten, Boxen, Handy-Ansicht
     css/components.css    einzelne Bereiche (Variablen, Upload, Tabelle, PDF-Ansicht)
+    css/profiles.css      Extraction Profile
     js/main.js            Einstieg, lädt die übrigen Module
     js/*.js               je Bereich ein Modul (variables, prompt, upload, results, viewer …)
 extractor/                Microservice: PDF-Text auslesen und Fundstellen markieren

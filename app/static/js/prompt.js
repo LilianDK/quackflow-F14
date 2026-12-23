@@ -4,11 +4,15 @@ import { api } from "./api.js";
 import { state } from "./state.js";
 import { onOpen, setOpen } from "./accordion.js";
 import { reprocessAll } from "./upload.js";
+import { renderProfile } from "./profiles.js";
 
 export function renderPromptState() {
   const { prompt, default: standard } = state.systemPrompt;
   $("prompt-state").textContent = prompt === standard ? "Standard" : "Angepasst";
 }
+
+/** Steht im aufgeklappten Abschnitt Text, der noch nicht gespeichert ist? */
+export const hasUnsavedPrompt = () => !$("prompt-box").hidden && $("prompt-text").value.trim() !== state.systemPrompt.prompt.trim();
 
 /** Leerer Text setzt auf den Standard zurück. */
 async function savePrompt(text) {
@@ -20,6 +24,7 @@ async function savePrompt(text) {
   }
   $("prompt-text").value = state.systemPrompt.prompt;
   renderPromptState();
+  renderProfile();
   $("prompt-msg").innerHTML = '<span class="status-ok">Gespeichert.</span>';
   reprocessAll();
 }

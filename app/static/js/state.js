@@ -8,6 +8,8 @@ export const SCOPES = { once: "einmal", multi: "mehrfach", row: "je Position" };
 export const state = {
   variables: [],                              // gespeicherte Variablen
   systemPrompt: { prompt: "", default: "" },  // aktueller und Standard-System-Prompt
+  profiles: [],                               // gespeicherte Profile, ein Eintrag je Version
+  activeProfileId: null,                      // geladene Profilversion
   results: [],                                // ein Eintrag je Dokument
   selectedId: null,                           // Dokument in der PDF-Ansicht
 };

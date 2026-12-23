@@ -1,6 +1,7 @@
 // Statusmeldung oben: Extractor, KI-Server und Modell
 import { $, esc } from "./dom.js";
 import { api } from "./api.js";
+import { setCurrentModel } from "./profiles.js";
 
 const code = (s) => `<code>${esc(s)}</code>`;
 
@@ -22,6 +23,7 @@ export async function checkHealth() {
   try {
     const h = await api.health();
     if (h.version) $("version").textContent = "v" + h.version;
+    setCurrentModel(h.llm_model);
     const { warn, html } = message(h);
     box.className = "notice" + (warn ? " warn" : "");
     box.innerHTML = html;

@@ -25,7 +25,14 @@ quackflow-F14 liest Werte aus PDF-Dokumenten aus. Anwender:innen legen fest, wel
 - Als Anwender:in möchte ich optional ein Suchmuster (regulärer Ausdruck) je Variable angeben, damit Werte auch ohne KI zuverlässig gefunden werden.
 - Als Anwender:in möchte ich, dass Typen automatisch vereinheitlicht werden (Datum als TT.MM.JJJJ, Zahlen mit Dezimalkomma oder -punkt, Kennungen ohne Leerzeichen in Großbuchstaben), damit die Ergebnisse vergleichbar sind.
 - Als Anwender:in möchte ich, dass nach dem Ändern der Variablen alle bereits hochgeladenen Dokumente neu ausgewertet werden, damit Tabelle und Variablen immer zusammenpassen.
-- Als Fachverantwortliche:r möchte ich, dass Variablen und System-Prompt dauerhaft gespeichert werden und für alle Nutzer:innen der Installation gelten, damit alle mit derselben Konfiguration arbeiten.
+- Als Anwender:in möchte ich, dass Variablen und System-Prompt dauerhaft für meinen Browser gespeichert werden, damit ich niemandem die Einstellungen ändere, der gleichzeitig andere Dokumente auswertet.
+
+### Extraction Profile
+- Als Anwender:in möchte ich Variablen und System-Prompt als Profil mit Kunde, Name, Beschreibung, Ersteller, Datum und erprobtem LLM speichern, damit ich sie für dieselbe Art von PDF wiederverwenden kann.
+- Als Anwender:in möchte ich gespeicherte Profile aller Kolleg:innen nach Kunde, Name oder Variable durchsuchen und laden, damit ich zu meinen PDFs schnell die passenden Einstellungen finde.
+- Als Fachverantwortliche:r möchte ich, dass jede Änderung an einem Profil eine neue Version ergibt und ältere Versionen ladbar bleiben, damit nachvollziehbar ist, was sich je Kunde und Profil geändert hat.
+- Als Anwender:in möchte ich einen Hinweis erhalten, wenn ein Profil mit einem anderen LLM erprobt wurde als dem, das gerade läuft, damit ich die Ergebnisse besonders prüfe.
+- Als Fachverantwortliche:r möchte ich nicht mehr benötigte Profile archivieren und wiederherstellen, damit die Liste übersichtlich bleibt und nichts verloren geht.
 
 ### KI steuern
 - Als Fachverantwortliche:r möchte ich den System-Prompt bearbeiten und auf den Standard zurücksetzen, damit ich der KI Besonderheiten einer Dokumentart erklären kann.
@@ -62,6 +69,13 @@ quackflow-F14 liest Werte aus PDF-Dokumenten aus. Anwender:innen legen fest, wel
 - Als Entwicklung möchte ich automatische Tests für App und PDF-Dienst, die bei jedem Push laufen, damit Änderungen nichts kaputt machen.
 
 ## Versionen
+
+### 1.17.0
+- Extraction Profile: Variablen und System-Prompt je Kunde unter einem Namen speichern und passend zum PDF laden, mit Beschreibung, Ersteller, Datum und dem LLM, mit dem das Profil erprobt wurde
+- Profile haben Versionen: Änderungen werden als nächste Version gespeichert, ältere bleiben erhalten und ladbar. Die Unterschiede zur Vorversion werden angezeigt
+- Profile sind für alle sichtbar und werden archiviert statt gelöscht
+- Geändert: Variablen und System-Prompt gelten jetzt je Browser statt für alle. Die bisherigen gemeinsamen Einstellungen sind der Startwert. Geteilt werden Einstellungen über Profile
+- Variablen und System-Prompt stehen unter der Überschrift „Profil konfigurieren“
 
 ### 1.15.0
 - Variablen „mehrfach“: mehrere Werte je Dokument, die alle für jede Position gelten (z. B. mehrere Projekt-IDs für alle Leistungskategorien). Tabelle und Excel zeigen eine Zeile je Kombination

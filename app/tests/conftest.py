@@ -13,9 +13,12 @@ sys.path.insert(0, str(APP_DIR))
 @pytest.fixture(autouse=True)
 def data_dir(tmp_path, monkeypatch):
     """Jeder Test bekommt einen eigenen, leeren Datenordner."""
+    import profiles
     import storage
     monkeypatch.setattr(storage, "VARIABLES_FILE", tmp_path / "variables.json")
     monkeypatch.setattr(storage, "SYSTEM_PROMPT_FILE", tmp_path / "system_prompt.txt")
+    monkeypatch.setattr(storage, "WORKSPACES_DIR", tmp_path / "workspaces")
+    monkeypatch.setattr(profiles, "PROFILES_FILE", tmp_path / "profiles.json")
     return tmp_path
 
 
