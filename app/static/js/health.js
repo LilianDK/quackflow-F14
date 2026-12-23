@@ -14,7 +14,7 @@ function message(h) {
     return { warn: false, html: `Bereit: Extractor ok · LLM ${code(h.llm_model)} erreichbar${h.tracing ? " · Tracing: Langfuse" : ""}.` };
   }
   return { warn: true, html: `Eingeschränkt: Extractor ${esc(h.extractor)} · LLM ${code(h.llm_model)} ${esc(h.llm)}.`
-    + " Bitte LLM_BASE_URL, LLM_MODEL und bei internen Zertifikaten LLM_CA_FILE prüfen." };
+    + " Bitte die KI-Einstellungen (LLM_…) in der .env bzw. im Chart prüfen." };
 }
 
 export async function checkHealth() {

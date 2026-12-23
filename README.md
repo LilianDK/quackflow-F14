@@ -99,7 +99,7 @@ werden keine Dokumentinhalte übertragen, nur Metadaten. Ob das Tracing aktiv is
 
 Die App spricht mit jedem Server, der die OpenAI-kompatible Schnittstelle (`/v1/chat/completions`, `/v1/models`) anbietet,
 z. B. Ollama, LM Studio, vLLM oder llama.cpp. Eingestellt wird das ausschließlich über die `.env` bzw. Umgebungsvariablen
-(`LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`, `LLM_JSON_MODE`, `LLM_VERIFY_SSL`, `LLM_CA_FILE`), im Cluster über die Helm-Werte `llm.*`.
+(`LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`, `LLM_JSON_MODE`, `LLM_VERIFY_TLS`), im Cluster über die Helm-Werte `llm.*`.
 Die Statusbox oben zeigt, ob Server und Modell erreichbar sind.
 
 | Wo läuft das Modell? | Adresse |
@@ -120,24 +120,17 @@ docker compose exec ollama ollama pull gemma4
 und kürzt längere Prompts ohne Fehlermeldung. Dann findet die KI kaum noch Werte. Abhilfe: Ollama mit größerem Kontext starten,
 z. B. `OLLAMA_CONTEXT_LENGTH=16384`, oder `LLM_MAX_CHARS` verkleinern. Die App zeigt in der Statusspalte einen Hinweis, wenn sie eine Kürzung erkennt.
 
-### KI-Server mit internem Zertifikat
+**Selbstsigniertes oder internes Zertifikat:** Meldet die App, dass das Zertifikat des KI-Servers nicht anerkannt wird, wie bei
+firefly-ARC in der `.env` `LLM_VERIFY_TLS=false` setzen, im Cluster als Parameter im Argo-CD-Manifest:
 
-Meldet die App `CERTIFICATE_VERIFY_FAILED`, stammt das Zertifikat des KI-Servers von einer internen Zertifizierungsstelle,
-die die App nicht kennt. Dann deren Stammzertifikat (CA, PEM bzw. „Base-64“ oder DER) hinterlegen. Es gilt zusätzlich zu den
-öffentlichen Zertifizierungsstellen, die Prüfung bleibt an. Das Zertifikat gehört nicht ins öffentliche Repo.
-
-**Docker Compose:** Datei als `data/ca.crt` ablegen (der Ordner wird nicht eingecheckt), in der `.env` `LLM_CA_FILE=/data/ca.crt`
-setzen und `docker compose up -d` ausführen.
-
-**Kubernetes:** ConfigMap im Namespace der App anlegen und den Helm-Wert `llm.caConfigMap` auf ihren Namen setzen
-(in Argo CD unter Parameters oder in der Values-Datei). Heißt der Schlüssel nicht `ca.crt`, zusätzlich `llm.caKey` setzen.
-
-```bash
-kubectl -n <namespace> create configmap quackflow-ca --from-file=ca.crt=<pfad-zum-ca-zertifikat>
+```yaml
+helm:
+  parameters:
+    - name: llm.verifyTls   # nur bei selbstsignierten Zertifikaten im eigenen Netz
+      value: "false"
 ```
 
-`LLM_VERIFY_SSL=false` bzw. `llm.verifySsl: "false"` schaltet die Prüfung ganz ab. Dann könnte sich ein fremder Server als KI
-ausgeben und Dokumentinhalte sowie den API-Schlüssel mitlesen, deshalb nur vorübergehend zum Testen.
+Die Verbindung bleibt verschlüsselt, die App prüft dann aber nicht mehr, ob wirklich der eigene KI-Server antwortet.
 
 ## Docker Hub
 

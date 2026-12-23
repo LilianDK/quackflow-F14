@@ -24,8 +24,8 @@ services:
       LLM_TIMEOUT: ${LLM_TIMEOUT:-300}
       LLM_MAX_CHARS: ${LLM_MAX_CHARS:-60000}
       LLM_JSON_MODE: ${LLM_JSON_MODE:-true}
-      LLM_VERIFY_SSL: ${LLM_VERIFY_SSL:-true}
-      LLM_CA_FILE: ${LLM_CA_FILE:-}
+      LLM_VERIFY_TLS: ${LLM_VERIFY_TLS:-true}
+      LLM_VERIFY_SSL: ${LLM_VERIFY_SSL:-true}   # früherer Name, gilt weiter
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
       LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
       LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-http://host.docker.internal:3000}

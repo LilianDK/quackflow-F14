@@ -63,10 +63,9 @@ class LLMSettings:
     model: str
     api_key: str = ""
     json_mode: bool = True
-    verify_ssl: bool = True
-    ca_file: str = ""
+    verify_tls: bool = True
 
 
 def load_llm_settings() -> LLMSettings:
     return LLMSettings(config.LLM_BASE_URL.rstrip("/"), config.LLM_MODEL, config.LLM_API_KEY,
-                       config.LLM_JSON_MODE, config.LLM_VERIFY_SSL, config.LLM_CA_FILE)
+                       config.LLM_JSON_MODE, config.LLM_VERIFY_TLS)

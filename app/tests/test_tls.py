@@ -1,6 +1,7 @@
 """KI-Server mit internem Zertifikat: echter HTTPS-Server mit eigener Zertifizierungsstelle."""
 import asyncio
 import json
+import runpy
 import ssl
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -8,6 +9,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 import trustme
 
+import config
 import llm
 import storage
 from conftest import cell
@@ -37,14 +39,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 @pytest.fixture(scope="module")
-def ca():
-    return trustme.CA()
-
-
-@pytest.fixture(scope="module")
-def url(ca):
+def url():
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-    ca.issue_cert("localhost").configure_cert(context)
+    trustme.CA().issue_cert("localhost").configure_cert(context)
     server = HTTPServer(("127.0.0.1", 0), Handler)
     server.socket = context.wrap_socket(server.socket, server_side=True)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -53,45 +50,33 @@ def url(ca):
     server.server_close()
 
 
-def check(url, **kwargs):
-    return asyncio.run(llm.check(LLMSettings(url, "gemma4", **kwargs)))["llm"]
+def check(url):
+    return asyncio.run(llm.check(LLMSettings(url, "gemma4")))["llm"]
 
 
-def test_unknown_ca_is_rejected_with_hint(url, monkeypatch):
-    assert "Zertifikat nicht akzeptiert" in check(url)
+def test_unknown_certificate_is_rejected_with_hint(url, monkeypatch):
+    assert "LLM_VERIFY_TLS=false" in check(url)
     monkeypatch.setattr(storage, "load_llm_settings", lambda: LLMSettings(url, "gemma4"))
     found = asyncio.run(_find_values("Nr. 4711", "auto", VARS))
     assert found.method == "regex"
-    assert "LLM_CA_FILE" in found.notes[0] and "CERTIFICATE_VERIFY_FAILED" in found.notes[0]
+    assert "Zertifikat" in found.notes[0] and "llm.verifyTls" in found.notes[0]
 
 
-@pytest.mark.parametrize("form", ["pem", "der"])
-def test_own_ca_is_accepted(url, ca, tmp_path, form):
-    pem = ca.cert_pem.bytes()
-    path = tmp_path / "ca.crt"
-    path.write_bytes(pem if form == "pem" else ssl.PEM_cert_to_DER_cert(pem.decode()))
-    assert check(url, ca_file=str(path)) == "ok"
-    values, _, _ = asyncio.run(llm.extract_variables("t", VARS, None, LLMSettings(url, "gemma4", ca_file=str(path))))
+def test_verify_off_accepts_certificate(url):
+    settings = LLMSettings(url, "gemma4", verify_tls=False)
+    assert asyncio.run(llm.check(settings))["llm"] == "ok"
+    values, _, _ = asyncio.run(llm.extract_variables("t", VARS, None, settings))
     assert values == {"Rechnungsnummer": "4711"}
 
 
-def test_other_ca_is_still_rejected(url, tmp_path):
-    trustme.CA().cert_pem.write_to_path(tmp_path / "ca.crt")
-    assert "Zertifikat nicht akzeptiert" in check(url, ca_file=str(tmp_path / "ca.crt"))
-
-
-def test_verify_off_ignores_ca_file(url):
-    assert check(url, verify_ssl=False, ca_file="/gibt/es/nicht") == "ok"
-
-
-@pytest.mark.parametrize("content, reason", [(None, "nicht gefunden"), (b"kein Zertifikat", "nicht lesbar")])
-def test_bad_ca_file_falls_back_to_regex(url, tmp_path, monkeypatch, content, reason):
-    path = tmp_path / "ca.crt"
-    if content:
-        path.write_bytes(content)
-    settings = LLMSettings(url, "gemma4", ca_file=str(path))
-    assert reason in asyncio.run(llm.check(settings))["llm"]
-    monkeypatch.setattr(storage, "load_llm_settings", lambda: settings)
-    found = asyncio.run(_find_values("Nr. 4711", "auto", VARS))
-    assert found.method == "regex" and found.values == {"Rechnungsnummer": "4711"}
-    assert reason in found.notes[0]
+@pytest.mark.parametrize("env, expected", [
+    ({}, True), ({"LLM_VERIFY_TLS": "false"}, False), ({"LLM_VERIFY_SSL": "false"}, False),
+    ({"LLM_VERIFY_TLS": "true", "LLM_VERIFY_SSL": "False"}, False),
+    ({"LLM_VERIFY_TLS": "true", "LLM_VERIFY_SSL": "true"}, True),
+])
+def test_setting_from_environment(monkeypatch, env, expected):
+    for name in ("LLM_VERIFY_TLS", "LLM_VERIFY_SSL"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    assert runpy.run_path(config.__file__)["LLM_VERIFY_TLS"] is expected

@@ -18,10 +18,9 @@ llm:
   timeout: "300"
   maxChars: "60000"
   jsonMode: "true"
-  verifySsl: "true"
-  # ConfigMap mit dem Zertifikat der internen Zertifizierungsstelle (von Hand anlegen, siehe README).
-  caConfigMap: ""
-  caKey: ca.crt # Schlüssel in der ConfigMap
+  # false nur bei selbstsignierten Zertifikaten im eigenen Netz (wie bei firefly-ARC)
+  verifyTls: "true"
+  verifySsl: "true" # früherer Name, gilt weiter: "false" in einem der beiden schaltet die Prüfung ab
 # Langfuse-Tracing (optional). Die Keys kommen aus dem Secret unten.
 langfuse:
   baseUrl: ""
