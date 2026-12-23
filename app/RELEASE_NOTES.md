@@ -64,7 +64,7 @@ quackflow-F14 liest Werte aus PDF-Dokumenten aus. Anwender:innen legen fest, wel
 ## Versionen
 
 ### 1.16.0
-- Solange die KI ein Dokument liest, schwimmen und spielen über der Ergebnistabelle kleine gelbe Entchen, und eine Entenfamilie läuft quer über die Seite. Die App bleibt dabei normal bedienbar. Unter dem Teich steht, welches Dokument gerade gelesen wird und wie viele noch warten. Wer im Betriebssystem Bewegungen reduziert hat, sieht ein stilles Bild
+- Solange die KI ein Dokument liest, läuft eine Entenfamilie mit der Flagge „extraktion ongoing“ über den Bildschirm. Die App bleibt dabei normal bedienbar. Wer im Betriebssystem Bewegungen reduziert hat, sieht die Enten still stehen
 
 ### 1.15.0
 - Variablen „mehrfach“: mehrere Werte je Dokument, die alle für jede Position gelten (z. B. mehrere Projekt-IDs für alle Leistungskategorien). Tabelle und Excel zeigen eine Zeile je Kombination

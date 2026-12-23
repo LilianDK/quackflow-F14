@@ -1,4 +1,4 @@
-// Zeichnungen der Enten für Teich (pond.js) und Entenmarsch (parade.js). Bewegung: css/pond.css, Farben: css/theme.css
+// Zeichnungen der Enten für den Entenmarsch (parade.js). Bewegung: css/parade.css, Farben: css/theme.css
 
 const duck = ({ body, beak, eye, cheek, wing }) => `
   <svg class="duck" viewBox="0 0 64 64">

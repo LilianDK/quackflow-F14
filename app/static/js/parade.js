@@ -1,7 +1,10 @@
 // Entenmarsch: Solange die KI liest, laufen Entchen auf den Oberkanten der Boxen quer über die Seite.
-// Die Ebene nimmt keine Klicks an, die App bleibt also normal bedienbar.
+// Mama trägt die Flagge. Die Ebene nimmt keine Klicks an, die App bleibt also normal bedienbar.
 import { $ } from "./dom.js";
 import { DUCKLING, MOTHER } from "./ducks.js";
+
+const FLAG = '<div class="flag"><span class="flag-cloth"><span class="flag-text">extraktion ongoing</span></span></div>';
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 const EDGES = ".notice, .panel, .viewer";   // auf diesen Kanten wird gelaufen
 const GROUPS = [
@@ -30,14 +33,20 @@ function pickEdge(group) {
   return y;
 }
 
+/** Gruppe auf eine Kante stellen. */
+function place(group, toRight) {
+  const el = document.createElement("div");
+  el.className = `walkers${toRight ? "" : " to-left"}`;
+  el.innerHTML = group.html.map((d) => (d === MOTHER ? `<div class="walker walker-mother">${FLAG}${d}</div>` : `<div class="walker">${d}</div>`)).join("");
+  $("parade").append(el);
+  el.style.top = `${pickEdge(group) - el.offsetHeight}px`;
+  return el;
+}
+
 async function march(group, id) {
   await sleep(group.wait);
   for (let toRight = true; run === id; toRight = !toRight) {
-    const el = document.createElement("div");
-    el.className = "walkers";
-    el.innerHTML = group.html.map((d) => `<div class="walker${d === MOTHER ? " walker-mother" : ""}">${d}</div>`).join("");
-    $("parade").append(el);
-    el.style.top = `${pickEdge(group) - el.offsetHeight}px`;
+    const el = place(group, toRight);
     const from = -el.offsetWidth, to = $("parade").offsetWidth;
     const at = (x) => ({ transform: `translateX(${x}px) scaleX(${toRight ? 1 : -1})` });
     const walk = el.animate(toRight ? [at(from), at(to)] : [at(to), at(from)], { duration: ((to - from) / group.speed) * 1000, fill: "both" });
@@ -46,23 +55,29 @@ async function march(group, id) {
   }
 }
 
-export function startParade() {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+function start() {
   clearTimeout(ending);
   $("parade").classList.add("on");
   if (run) return;   // läuft noch, z. B. beim Wechsel zum nächsten Dokument
   run = ++counter;
+  if (reducedMotion.matches) {   // stilles Bild: die Familie steht mittig auf einer Kante
+    const el = place(GROUPS[0], true);
+    el.style.left = `${($("parade").offsetWidth - el.offsetWidth) / 2}px`;
+    return;
+  }
   GROUPS.forEach((group) => march(group, run));
 }
 
 /** Ausblenden und danach aufräumen. Startet gleich das nächste Dokument, laufen die Entchen einfach weiter. */
-export function stopParade() {
+function stop() {
   if (!run) return;
   const layer = $("parade");
   layer.classList.remove("on");
   clearTimeout(ending);
   ending = setTimeout(() => {
     run = 0;
-    layer.querySelectorAll(".walkers").forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+    layer.querySelectorAll(".walkers").forEach((el) => { el.getAnimations().forEach((a) => a.cancel()); el.remove(); });
   }, 500);
 }
+
+export function setParade(on) { if (on) start(); else stop(); }

@@ -65,7 +65,7 @@ async function handleFiles(fileList) {
 async function processOne(entry) {
   const method = $("method").value;
   entry.running = true;
-  state.kiEntry = method === "regex" ? null : entry;
+  state.kiRunning = method !== "regex";
   renderResults();
   Object.assign(entry, { values: null, rows: null, error: null, note: null, found: [], method: null });
   let pdf = null;
@@ -82,7 +82,7 @@ async function processOne(entry) {
   if (state.selectedId === entry.id) showPdf(entry);
   setTimeout(() => URL.revokeObjectURL(previous), 1000);
   entry.running = false;
-  state.kiEntry = null;
+  state.kiRunning = false;
   renderResults();
 }
 

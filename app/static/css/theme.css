@@ -62,7 +62,6 @@
   --viewer-width: 42%;        /* Breite der PDF-Ansicht rechts */
   --viewer-min-width: 380px;
   --pattern-size: 320px 340px; /* Größe einer Kachel des Hintergrundmusters */
-  --pond-height: 150px;       /* Ententeich während eines KI-Laufs */
 
   /* Entchen (hell und dunkel gleich, wie im Favicon) */
   --duck: #ffc83d;
@@ -70,6 +69,9 @@
   --duck-beak: #ff8c00;
   --duck-beak-line: #d96f00;
   --duck-cheek: rgba(255, 112, 80, 0.55);
+  --flag: #c9302c;            /* Flagge "extraktion ongoing" */
+  --flag-text: #ffffff;
+  --flag-pole: #8a5a2b;
 }
 
 /* ---------- 5. Farben hell ---------- */
@@ -105,13 +107,6 @@
   --hit: #ff8c00;             /* Orange = im PDF markierte Werte */
   --hit-fill: rgba(255, 140, 0, 0.45);
   --viewer-bg: #525659;       /* Hintergrund hinter dem PDF */
-
-  --pond-sky-top: #f6f8fc;    /* Ententeich: Himmel, Wasser von hinten nach vorne, Spritzer */
-  --pond-sky: #dcebfa;
-  --pond-water-back: #a9d0f2;
-  --pond-water-mid: #7db6e8;
-  --pond-water-front: #559bdb;
-  --pond-drop: #559bdb;
 }
 
 /* ---------- 6. Farben dunkel ---------- */
@@ -147,12 +142,5 @@
   --hit: #ff8c00;
   --hit-fill: rgba(255, 140, 0, 0.45);
   --viewer-bg: #2b2f33;
-
-  --pond-sky-top: #0c1f40;
-  --pond-sky: #16325f;
-  --pond-water-back: #1f4a86;
-  --pond-water-mid: #2660a8;
-  --pond-water-front: #3277c8;
-  --pond-drop: #a9d0f2;
   --panel-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
 }

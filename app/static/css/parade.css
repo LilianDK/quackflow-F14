@@ -1,0 +1,45 @@
+/* Entenmarsch: Warteanimation während eines KI-Laufs.
+   Farben kommen aus theme.css, Ablauf aus js/parade.js, Zeichnungen aus js/ducks.js. */
+
+/* Ebene über der ganzen Seite, nimmt keine Klicks an */
+body { position: relative; }
+.parade { position: absolute; inset: 0; z-index: 15; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.4s; }
+.parade.on { opacity: 1; }
+.walkers { position: absolute; left: 0; display: flex; align-items: flex-end; gap: 6px; will-change: transform; }
+.walker { position: relative; width: 40px; margin-bottom: -2px; }
+.walker-mother { width: 58px; margin-bottom: -3px; }
+
+/* ---------- Ente ---------- */
+.duck { display: block; width: 100%; overflow: visible; transform-origin: 50% 95%; animation: waddle 0.36s ease-in-out infinite alternate; }
+.duck-body, .duck-wing { fill: var(--duck); stroke: var(--duck-line); stroke-width: 2; stroke-linejoin: round; }
+.duck-beak, .duck-feet { fill: var(--duck-beak); stroke: var(--duck-beak-line); stroke-width: 1.5; stroke-linejoin: round; }
+.duck-cheek { fill: var(--duck-cheek); }
+.duck-wing { transform-origin: 40px 39px; animation: flap 3.2s ease-in-out infinite; }
+.duck-eye { animation: blink 4.3s infinite; }
+.leg { transform-origin: 50% 0; transform-box: fill-box; animation: step 0.36s ease-in-out infinite alternate; }
+.leg:last-child { animation-direction: alternate-reverse; }
+.walker:nth-child(even) .duck, .walker:nth-child(even) .leg { animation-delay: -0.2s; }
+.walker-mother .duck, .walker-mother .leg { animation-duration: 0.48s; }
+@keyframes waddle { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@keyframes step { from { transform: rotate(32deg); } to { transform: rotate(-32deg); } }
+@keyframes flap { 0%, 70%, 100% { transform: none; } 76%, 88% { transform: rotate(28deg); } 82%, 94% { transform: rotate(4deg); } }
+@keyframes blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(0.1); } }
+
+/* ---------- Flagge: Mast auf Mamas Rücken, das Tuch weht nach hinten über die Entchen ---------- */
+.flag { position: absolute; right: 38px; bottom: 22px; height: 54px; border-right: 3px solid var(--flag-pole); border-radius: 2px; transform-origin: 100% 100%; animation: sway 0.96s ease-in-out infinite alternate; }
+.flag-cloth {
+  display: block; padding: 3px 10px 3px 18px;
+  background: var(--flag); color: var(--flag-text);
+  font-size: var(--text-sm); font-weight: var(--weight-bold); line-height: 1.35; white-space: nowrap;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 9px 50%);
+  transform-origin: 100% 50%; animation: wave 0.7s ease-in-out infinite alternate;
+}
+.flag-text { display: block; }
+.to-left .flag-text { transform: scaleX(-1); }   /* Gruppe ist gespiegelt, der Text bleibt lesbar */
+@keyframes sway { from { transform: rotate(-3deg); } to { transform: rotate(2deg); } }
+@keyframes wave { from { transform: skewY(-2.5deg); } to { transform: skewY(2.5deg) scaleX(0.97); } }
+
+/* Wer im Betriebssystem Bewegungen reduziert hat, sieht die Familie still stehen */
+@media (prefers-reduced-motion: reduce) {
+  .parade * { animation: none !important; }
+}
