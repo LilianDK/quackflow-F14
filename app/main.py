@@ -1,7 +1,8 @@
 """quackflow-F14 · Haupt-API: Web-Oberfläche, Einstellungen, Verarbeitung und Excel-Export.
 
 Aufbau:
-  storage.py           Variablen und System-Prompt speichern, KI-Verbindung aus der .env
+  storage.py           Variablen und System-Prompt je Browser speichern, KI-Verbindung aus der .env
+  profiles.py          Profile mit Kunde und Versionen, für alle sichtbar
   pipeline.py          ein PDF verarbeiten (Extractor -> KI oder Regex -> Markierung)
   extractor_client.py  Aufrufe an den Extractor-Microservice
   llm/                 Aufrufe an die interne KI-Infrastruktur (Prompt, Antwort, HTTP)
@@ -15,19 +16,21 @@ import os
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import Response
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 import config
 import extractor_client
 import llm
+import profiles
 import storage
 import tracing
 from archive import pdfs_from_zip
 from excel import build_workbook
-from models import ExportRequest, Method, SystemPrompt, Variable
+from models import Archived, ExportRequest, Method, NewProfile, NewVersion, SystemPrompt, Variable
 from pipeline import process_pdf
 
 HERE = Path(__file__).parent
@@ -44,6 +47,10 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="quackflow-F14", version=VERSION, lifespan=lifespan)
+
+
+# Kennung des Browsers (von der Oberfläche erzeugt). Keine Anmeldung: Sie trennt nur die Einstellungen.
+Workspace = Annotated[str | None, Header(alias="X-Workspace", pattern=r"^[0-9a-f]{32}$")]
 
 
 async def read_upload(file: UploadFile) -> bytes:
@@ -75,32 +82,102 @@ def release_notes():
 
 
 @app.get("/api/variables")
-def get_variables():
-    return storage.load_variables()
+def get_variables(workspace: Workspace = None):
+    return storage.load_variables(workspace)
 
 
 @app.put("/api/variables")
-def put_variables(variables: list[Variable]):
+def put_variables(variables: list[Variable], workspace: Workspace = None):
     names = [v.name for v in variables]
     if len(names) != len(set(names)):
         raise HTTPException(400, "Variablennamen müssen eindeutig sein.")
-    return storage.save_variables([v.model_dump() for v in variables])
+    return storage.save_variables([v.model_dump() for v in variables], workspace)
 
 
-def _prompt_response() -> dict:
-    return {"prompt": storage.load_system_prompt(), "default": llm.DEFAULT_SYSTEM_PROMPT}
+def _prompt_response(workspace: str | None) -> dict:
+    return {"prompt": storage.load_system_prompt(workspace), "default": llm.DEFAULT_SYSTEM_PROMPT}
 
 
 @app.get("/api/system-prompt")
-def get_system_prompt():
-    return _prompt_response()
+def get_system_prompt(workspace: Workspace = None):
+    return _prompt_response(workspace)
 
 
 @app.put("/api/system-prompt")
-def put_system_prompt(body: SystemPrompt):
+def put_system_prompt(body: SystemPrompt, workspace: Workspace = None):
     """Leerer Text setzt auf den Standard zurück."""
-    storage.save_system_prompt(body.prompt)
-    return _prompt_response()
+    storage.save_system_prompt(body.prompt, workspace)
+    return _prompt_response(workspace)
+
+
+# ---------- Profile ----------
+@app.exception_handler(profiles.ProfileError)
+async def profile_error(_request, exc):
+    return JSONResponse({"detail": str(exc)}, status_code=400)
+
+
+@app.exception_handler(profiles.ProfileNotFound)
+async def profile_not_found(_request, exc):
+    return JSONResponse({"detail": str(exc)}, status_code=404)
+
+
+def own_workspace(workspace: Workspace = None) -> str:
+    """Laden und Speichern eines Profils betrifft immer genau einen Browser, nie die gemeinsamen Startwerte."""
+    if not workspace:
+        raise HTTPException(400, "Der Header X-Workspace fehlt.")
+    return workspace
+
+
+OwnWorkspace = Annotated[str, Depends(own_workspace)]
+
+
+@app.get("/api/profiles")
+def get_profiles(workspace: Workspace = None):
+    """Alle Profile, ein Eintrag je Version, und die zuletzt geladene Version dieses Browsers."""
+    return {"profiles": profiles.list_versions(), "active_id": storage.load_active_profile(workspace) if workspace else None}
+
+
+@app.post("/api/profiles")
+def create_profile(body: NewProfile, workspace: OwnWorkspace):
+    """Aktuelle Einstellungen des Browsers als neues Profil (Version 1) speichern."""
+    saved = profiles.create(**body.model_dump(), variables=storage.load_variables(workspace),
+                            system_prompt=storage.load_system_prompt(workspace))
+    storage.save_active_profile(saved["id"], workspace)
+    return saved
+
+
+@app.post("/api/profiles/new")
+def start_new_profile(workspace: OwnWorkspace):
+    """Neu beginnen: Einstellungen dieses Browsers auf leere Variablen und den Standard-Prompt setzen."""
+    storage.save_variables([], workspace)
+    storage.save_system_prompt("", workspace)
+    storage.save_active_profile("", workspace)
+    return {"variables": [], "system_prompt": _prompt_response(workspace)}
+
+
+@app.post("/api/profiles/{profile_id}/versions")
+def add_profile_version(profile_id: str, body: NewVersion, workspace: OwnWorkspace):
+    """Aktuelle Einstellungen des Browsers als nächste Version speichern."""
+    saved = profiles.add_version(profile_id, **body.model_dump(), variables=storage.load_variables(workspace),
+                                 system_prompt=storage.load_system_prompt(workspace))
+    storage.save_active_profile(saved["id"], workspace)
+    return saved
+
+
+@app.post("/api/profiles/{profile_id}/versions/{version}/load")
+def load_profile(profile_id: str, version: int, workspace: OwnWorkspace):
+    """Profilversion in die Einstellungen dieses Browsers übernehmen."""
+    p = profiles.get_version(profile_id, version)
+    storage.save_variables(p["variables"], workspace)
+    storage.save_system_prompt(p["system_prompt"], workspace)
+    storage.save_active_profile(p["id"], workspace)
+    return {"variables": storage.load_variables(workspace), "system_prompt": _prompt_response(workspace)}
+
+
+@app.put("/api/profiles/{profile_id}/archived")
+def archive_profile(profile_id: str, body: Archived):
+    profiles.set_archived(profile_id, body.archived)
+    return body
 
 
 # ---------- Verarbeitung ----------
@@ -116,14 +193,15 @@ async def unzip(file: UploadFile = File(...)):
 
 
 @app.post("/api/process")
-async def process(file: UploadFile = File(...), method: Method = Form("auto")):
+async def process(file: UploadFile = File(...), method: Method = Form("auto"),
+                  workspace: Workspace = None):
     """Ein PDF verarbeiten (mit Langfuse-Trace, falls aktiviert)."""
-    variables = storage.load_variables()
+    variables = storage.load_variables(workspace)
     if not variables:
         raise HTTPException(400, "Bitte zuerst mindestens eine Variable definieren.")
     data = await read_upload(file)
     with tracing.observe("process-pdf", input={"filename": file.filename, "method": method}) as span:
-        result = await process_pdf(file.filename, data, method, variables)
+        result = await process_pdf(file.filename, data, method, variables, storage.load_system_prompt(workspace))
         output = result["rows"] if result.get("rows") is not None else result["values"]
         span.update(
             output=tracing.content(output) if output is not None else None,

@@ -1,7 +1,21 @@
 // Alle Aufrufe an das Backend an einer Stelle
+import { settings } from "./dom.js";
+
+// Kennung dieses Browsers: Variablen, System-Prompt und geladenes Profil gelten nur hier.
+// Ohne Browser-Speicher (z. B. privates Fenster) gilt sie bis zum Neuladen.
+// Nicht crypto.randomUUID(): Das gibt es nur über https oder localhost.
+function workspaceId() {
+  let id = settings.get("workspace");
+  if (!/^[0-9a-f]{32}$/.test(id)) {
+    id = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    settings.set("workspace", id);
+  }
+  return id;
+}
+const WORKSPACE = workspaceId();
 
 async function request(path, options = {}) {
-  const r = await fetch(path, options);
+  const r = await fetch(path, { ...options, headers: { ...options.headers, "X-Workspace": WORKSPACE } });
   const body = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(detailText(body.detail) || `Fehler ${r.status}`);
   return body;
@@ -28,6 +42,12 @@ export const api = {
   saveVariables: (variables) => request("api/variables", json("PUT", variables)),
   getSystemPrompt: () => request("api/system-prompt"),
   saveSystemPrompt: (prompt) => request("api/system-prompt", json("PUT", { prompt })),
+  getProfiles: () => request("api/profiles"),
+  createProfile: (data) => request("api/profiles", json("POST", data)),
+  startNewProfile: () => request("api/profiles/new", { method: "POST" }),
+  addProfileVersion: (id, data) => request(`api/profiles/${encodeURIComponent(id)}/versions`, json("POST", data)),
+  archiveProfile: (id, archived) => request(`api/profiles/${encodeURIComponent(id)}/archived`, json("PUT", { archived })),
+  loadProfile: (id, version) => request(`api/profiles/${encodeURIComponent(id)}/versions/${version}/load`, { method: "POST" }),
   unzip: (file) => request("api/unzip", form({ file })),
   process: (file, method) => request("api/process", form({ file, method })),
 

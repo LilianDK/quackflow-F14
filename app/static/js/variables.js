@@ -5,6 +5,7 @@ import { SCOPES, state, TYPES } from "./state.js";
 import { onOpen, setOpen } from "./accordion.js";
 import { renderResults } from "./results.js";
 import { reprocessAll } from "./upload.js";
+import { renderProfile } from "./profiles.js";
 
 let draft = [];  // Bearbeitungsstand, wird erst beim Speichern übernommen
 
@@ -41,7 +42,11 @@ export function renderVars() {
     : '<p class="hint">Noch keine Variablen. Lege mit „+ Variable hinzufügen“ die erste an.</p>';
 }
 
-function addVar() {
+/** Gibt es im aufgeklappten Abschnitt Änderungen, die noch nicht gespeichert sind? */
+export const hasUnsavedVars = () => !$("vars-box").hidden
+  && JSON.stringify(draft.filter((v) => v.name.trim())) !== JSON.stringify(state.variables);
+
+export function addVar() {
   draft.push({ name: "", description: "", type: "text", regex: "", scope: "once" });
   renderVars();
   const inputs = $("var-list").querySelectorAll('input[data-k="name"]');
@@ -57,6 +62,7 @@ async function saveVars() {
   }
   renderVars();
   renderResults();
+  renderProfile();
   setOpen("vars", false);
   reprocessAll();
 }

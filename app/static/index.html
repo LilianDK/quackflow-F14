@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/profiles.css">
   <link rel="stylesheet" href="css/parade.css">
 </head>
 <body>
@@ -44,6 +45,39 @@
     <button id="notes-close" class="icon" type="button" aria-label="Schließen">✕</button>
   </div>
   <div id="notes-body" class="notes-body"></div>
+</dialog>
+
+<dialog id="profile-save-dialog" class="profile-dialog" aria-labelledby="save-title">
+  <div class="notes-head">
+    <h2 id="save-title">Neues Profil speichern</h2>
+    <button class="icon" type="button" data-close aria-label="Schließen">✕</button>
+  </div>
+  <form id="save-form" class="profile-form" novalidate>
+    <div class="profile-fields">
+      <p id="save-target" class="save-target" hidden></p>
+      <label class="half" data-only="profile"><span class="field-name">Kunde (optional)</span>
+        <input id="save-customer" class="input" maxlength="80" list="save-customers" autocomplete="off" placeholder="z. B. Musterwerk AG">
+        <datalist id="save-customers"></datalist></label>
+      <label class="half" data-only="profile"><span class="field-name">Name</span>
+        <input id="save-name" class="input" maxlength="80" placeholder="z. B. Eingangsrechnungen"></label>
+      <label data-only="profile"><span class="field-name">Kurze Beschreibung</span>
+        <textarea id="save-description" class="input" rows="2" maxlength="200" placeholder="Für welche PDFs ist das Profil gedacht?"></textarea></label>
+      <label data-only="version"><span class="field-name">Was ist neu? (optional)</span>
+        <textarea id="save-note" class="input" rows="2" maxlength="200" placeholder="z. B. Einzelpreis ergänzt"></textarea></label>
+      <label class="half"><span class="field-name">Ersteller</span>
+        <input id="save-creator" class="input" maxlength="80" placeholder="Ihr Name"></label>
+      <label class="half"><span class="field-name">Erprobt mit LLM</span>
+        <input id="save-llm" class="input mono" maxlength="100"></label>
+      <div id="save-summary" class="save-summary"></div>
+      <p id="save-unsaved" class="notice warn" hidden>In „Variablen verwalten“ oder „System-Prompt“ gibt es Änderungen, die noch nicht gespeichert sind. Sie kommen nicht ins Profil.</p>
+    </div>
+    <div class="dialog-foot">
+      <span id="save-msg" class="msg"></span>
+      <span class="spacer"></span>
+      <button class="ghost" type="button" data-close>Abbrechen</button>
+      <button class="primary" type="submit">Speichern</button>
+    </div>
+  </form>
 </dialog>
 
 <main class="layout">
@@ -72,6 +106,51 @@
   </div>
 
   <div class="acc panel">
+    <section class="acc-item" data-acc="profiles">
+      <button class="acc-head" type="button" aria-expanded="false" aria-controls="profiles-box">
+        <span class="acc-caret">▸</span> Extraction Profile <span id="profile-count" class="badge">0</span>
+        <span id="profile-loaded" class="profile-loaded"></span>
+      </button>
+      <div id="profiles-box" class="acc-body" hidden>
+        <p class="hint">Ein Profil enthält die Variablen und den System-Prompt für eine Art von PDF und das LLM, mit dem es erprobt wurde. Beim Laden werden die Einstellungen unter „Profil konfigurieren“ ersetzt und vorhandene Dokumente neu ausgewertet. Das gilt nur für diesen Browser, andere arbeiten mit ihren Einstellungen weiter. Gespeicherte Profile sehen alle. Änderungen speichern Sie als neue Version, ältere Versionen bleiben erhalten.</p>
+        <div class="profile-search">
+          <input id="load-search" class="input" type="search" placeholder="Kunde, Profil oder Variable suchen …" aria-label="Profile durchsuchen">
+          <select id="load-sort" class="input" aria-label="Sortierung">
+            <option value="customer">Nach Kunde</option>
+            <option value="name">Nach Name</option>
+            <option value="date">Neueste zuerst</option>
+            <option value="creator">Nach Ersteller</option>
+            <option value="llm">Nach LLM</option>
+          </select>
+          <button id="profile-start" class="primary" type="button">+ Neues Profil</button>
+        </div>
+        <div id="start-warn" class="notice warn start-warn" role="alert" hidden>
+          <span>Ihre aktuellen Einstellungen sind in keinem Profil gespeichert und gehen verloren.</span>
+          <button id="start-cancel" class="ghost" type="button">Abbrechen</button>
+          <button id="start-confirm" class="secondary" type="button">Trotzdem neu beginnen</button>
+        </div>
+        <p id="start-help" class="notice start-help" hidden>Ihre Einstellungen sind noch kein Profil. Stellen Sie unter „Profil konfigurieren“ Variablen und System-Prompt ein und speichern Sie beide. Klicken Sie danach hier unten auf „Als neues Profil speichern“.</p>
+        <label id="archived-toggle" class="profile-archived" hidden><input id="show-archived" type="checkbox"> <span>Archivierte anzeigen (<span id="archived-count"></span>)</span></label>
+        <div id="profile-browser" class="profile-frame">
+          <div class="profile-browse">
+            <div id="load-list" class="profile-list"></div>
+            <div id="load-detail" class="profile-detail"></div>
+          </div>
+        </div>
+        <div id="load-notes" class="load-notes"></div>
+        <div id="profile-msg" class="msg" role="status"></div>
+        <div class="panel-foot profile-foot">
+          <button id="profile-archive" class="ghost" type="button">Archivieren</button>
+          <span class="spacer"></span>
+          <button id="profile-new" class="secondary" type="button">Als neues Profil speichern</button>
+          <button id="profile-update" class="secondary" type="button" hidden>Neue Version speichern</button>
+          <button id="load-confirm" class="primary" type="button">Laden</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="acc-group" role="group" aria-labelledby="configure-title">
+    <h2 id="configure-title" class="acc-group-title">Profil konfigurieren</h2>
     <section class="acc-item" data-acc="vars">
       <button class="acc-head" type="button" aria-expanded="false" aria-controls="vars-box">
         <span class="acc-caret">▸</span> Variablen verwalten <span id="var-count" class="badge">0</span>
@@ -104,6 +183,8 @@
         </div>
       </div>
     </section>
+
+    </div>
 
     <section class="acc-item" data-acc="upload">
       <button class="acc-head" type="button" aria-expanded="true" aria-controls="upload-box">

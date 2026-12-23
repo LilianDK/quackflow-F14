@@ -1,8 +1,8 @@
 """Datenmodelle der API (werden von FastAPI automatisch geprüft)."""
 import re
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 
 from regex_extract import compile_pattern
 from value_types import with_scope
@@ -43,6 +43,29 @@ class Variable(BaseModel):
 
 class SystemPrompt(BaseModel):
     prompt: str = Field(max_length=20000)
+
+
+def _text(max_length: int, min_length: int = 0):
+    return Annotated[str, StringConstraints(strip_whitespace=True, min_length=min_length, max_length=max_length)]
+
+
+class NewVersion(BaseModel):
+    """Variablen und System-Prompt nimmt das Backend aus den aktuellen Einstellungen des Browsers."""
+    creator: _text(80, 1)
+    llm: _text(100, 1)
+    note: _text(200) = ""
+
+
+class NewProfile(BaseModel):
+    customer: _text(80) = ""
+    name: _text(80, 1)
+    description: _text(200) = ""
+    creator: _text(80, 1)
+    llm: _text(100, 1)
+
+
+class Archived(BaseModel):
+    archived: bool
 
 
 class ExportRequest(BaseModel):

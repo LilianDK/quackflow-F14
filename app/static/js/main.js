@@ -4,6 +4,7 @@ import { state } from "./state.js";
 import { initAccordion } from "./accordion.js";
 import { initVariables, renderVars } from "./variables.js";
 import { initPrompt, renderPromptState } from "./prompt.js";
+import { initProfiles, renderProfile } from "./profiles.js";
 import { initUpload } from "./upload.js";
 import { initParade } from "./parade.js";
 import { initResults, renderResults } from "./results.js";
@@ -15,13 +16,18 @@ initTheme();
 initMethod();
 initVariables();
 initPrompt();
+initProfiles();
 initUpload();
 initResults();
 initNotes();
 initParade();
 
-[state.variables, state.systemPrompt] = await Promise.all([api.getVariables(), api.getSystemPrompt()]);
+let profiles;
+[state.variables, state.systemPrompt, profiles] = await Promise.all([api.getVariables(), api.getSystemPrompt(), api.getProfiles()]);
+state.profiles = profiles.profiles;
+state.activeProfileId = profiles.active_id;
 renderPromptState();
+renderProfile();
 initAccordion();   // erst nach dem Laden, damit aufgeklappte Abschnitte gefüllt werden
 renderVars();
 renderResults();
