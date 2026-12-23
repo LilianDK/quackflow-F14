@@ -1,4 +1,7 @@
 """Gespräch mit dem KI-Server über die OpenAI-kompatible Chat-Completions-API."""
+import ssl
+from pathlib import Path
+
 import httpx
 
 import config
@@ -6,6 +9,31 @@ import tracing
 
 from .answer import has_expected_keys, read_answer
 from .prompts import build_messages, format_rule, response_schema
+
+
+class CAFileError(Exception):
+    """Das hinterlegte CA-Zertifikat (LLM_CA_FILE) fehlt oder ist unbrauchbar."""
+
+
+def _verify(s) -> ssl.SSLContext | bool:
+    """Zertifikatsprüfung für httpx: aus, Standard oder Standard plus eigenes CA-Zertifikat."""
+    if not s.verify_ssl or not s.ca_file:
+        return s.verify_ssl
+    context = httpx.create_ssl_context()
+    try:
+        data = Path(s.ca_file).read_bytes()
+        if b"-----BEGIN" in data:
+            context.load_verify_locations(cafile=s.ca_file)
+        else:  # Windows exportiert Zertifikate standardmäßig binär (DER)
+            context.load_verify_locations(cadata=data)
+    except (OSError, ValueError) as exc:  # ssl.SSLError ist ein OSError
+        reason = "nicht gefunden" if isinstance(exc, FileNotFoundError) else f"nicht lesbar ({exc})"
+        raise CAFileError(f"CA-Zertifikat {s.ca_file} {reason}, bitte LLM_CA_FILE prüfen") from exc
+    return context
+
+
+def _untrusted(exc: Exception) -> bool:
+    return "CERTIFICATE_VERIFY_FAILED" in str(exc)
 
 
 async def extract_variables(text: str, variables: list[dict], system_prompt: str | None, s) -> tuple[dict, dict, dict]:
@@ -24,7 +52,7 @@ async def extract_variables(text: str, variables: list[dict], system_prompt: str
         metadata={"variables": [v["name"] for v in variables], "text_chars": len(text),
                   "truncated": len(text) > config.LLM_MAX_CHARS},
     ) as gen:
-        async with httpx.AsyncClient(timeout=config.LLM_TIMEOUT, verify=s.verify_ssl) as client:
+        async with httpx.AsyncClient(timeout=config.LLM_TIMEOUT, verify=_verify(s)) as client:
             data = await _complete(client, s, payload)
             if not has_expected_keys(_content(data), variables):
                 # Modell hat ein eigenes Format erfunden: einmal mit klarer Korrektur nachfragen
@@ -67,9 +95,13 @@ async def check(s) -> dict:
     """Prüft, ob der KI-Server erreichbar ist und das eingestellte Modell kennt. s: storage.LLMSettings."""
     result = {"llm_base_url": s.base_url, "llm_model": s.model}
     try:
-        async with httpx.AsyncClient(timeout=5, verify=s.verify_ssl) as client:
+        async with httpx.AsyncClient(timeout=5, verify=_verify(s)) as client:
             r = await client.get(f"{s.base_url}/models", headers=_headers(s))
+    except CAFileError as exc:
+        return {**result, "llm": f"nicht erreichbar ({exc})"}
     except httpx.HTTPError as exc:
+        if _untrusted(exc):
+            return {**result, "llm": f"nicht erreichbar (Zertifikat nicht akzeptiert: {exc})"}
         return {**result, "llm": f"nicht erreichbar ({exc.__class__.__name__})"}
     if r.status_code != 200:
         return {**result, "llm": f"Fehler {r.status_code}"}
@@ -90,6 +122,11 @@ def error_text(exc: Exception) -> str:
         except ValueError:
             detail = None
         return f"KI-Fehler {exc.response.status_code}: {detail or exc.response.text[:300]}"
+    if isinstance(exc, CAFileError):
+        return f"KI nicht erreichbar: {exc}"
+    if isinstance(exc, httpx.HTTPError) and _untrusted(exc):
+        return ("KI nicht erreichbar: Zertifikat des KI-Servers wird nicht akzeptiert, "
+                f"bitte CA-Zertifikat über LLM_CA_FILE hinterlegen ({exc})")
     if isinstance(exc, httpx.HTTPError):
         return f"KI nicht erreichbar: {exc}"
     return f"KI-Antwort war kein gültiges JSON: {exc}"

@@ -88,7 +88,7 @@ async def _find_values(text: str, method: str, variables: list[dict]) -> Extract
         return _with_regex(text, variables)
     try:
         found = await _with_ki(text, variables)
-    except (httpx.HTTPError, ValueError, KeyError) as exc:  # Netzwerk-, HTTP- oder JSON-Fehler der KI
+    except (httpx.HTTPError, llm.CAFileError, ValueError, KeyError) as exc:  # Netzwerk-, HTTP-, Zertifikats- oder JSON-Fehler
         if method == "ki":
             raise _KIError(llm.error_text(exc))
         found = _with_regex(text, variables)

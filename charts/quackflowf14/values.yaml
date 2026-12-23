@@ -19,6 +19,9 @@ llm:
   maxChars: "60000"
   jsonMode: "true"
   verifySsl: "true"
+  # ConfigMap mit dem Zertifikat der internen Zertifizierungsstelle (von Hand anlegen, siehe README).
+  caConfigMap: ""
+  caKey: ca.crt # Schlüssel in der ConfigMap
 # Langfuse-Tracing (optional). Die Keys kommen aus dem Secret unten.
 langfuse:
   baseUrl: ""

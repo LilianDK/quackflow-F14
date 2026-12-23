@@ -25,6 +25,7 @@ services:
       LLM_MAX_CHARS: ${LLM_MAX_CHARS:-60000}
       LLM_JSON_MODE: ${LLM_JSON_MODE:-true}
       LLM_VERIFY_SSL: ${LLM_VERIFY_SSL:-true}
+      LLM_CA_FILE: ${LLM_CA_FILE:-}
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
       LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
       LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-http://host.docker.internal:3000}
@@ -38,7 +39,7 @@ services:
   # Optional: lokales Sprachmodell direkt mitstarten
   #   docker compose --profile ollama up -d
   #   docker compose exec ollama ollama pull gemma4
-  # Danach in der Oberfläche unter „KI-Verbindung“ die Vorlage „Ollama im Docker-Container“ wählen.
+  # Danach in der .env LLM_BASE_URL=http://ollama:11434/v1 setzen.
   ollama:
     image: ollama/ollama:0.40.24
     profiles: [ollama]

@@ -16,6 +16,9 @@ data:
   LLM_MAX_CHARS: {{ .Values.llm.maxChars | quote }}
   LLM_JSON_MODE: {{ .Values.llm.jsonMode | quote }}
   LLM_VERIFY_SSL: {{ .Values.llm.verifySsl | quote }}
+  {{- if .Values.llm.caConfigMap }}
+  LLM_CA_FILE: /etc/quackflow/ca/ca.crt
+  {{- end }}
   {{- with .Values.langfuse.baseUrl }}
   LANGFUSE_BASE_URL: {{ . | quote }}
   {{- end }}

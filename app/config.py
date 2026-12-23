@@ -10,6 +10,8 @@ LLM_MAX_CHARS = int(os.getenv("LLM_MAX_CHARS", "60000"))
 # "true": sendet response_format={"type":"json_object"} (vLLM, Ollama, LM Studio unterstützen das)
 LLM_JSON_MODE = os.getenv("LLM_JSON_MODE", "true").lower() == "true"
 LLM_VERIFY_SSL = os.getenv("LLM_VERIFY_SSL", "true").lower() == "true"
+# Zertifikat einer internen Zertifizierungsstelle (PEM oder DER), gilt zusätzlich zu den öffentlichen
+LLM_CA_FILE = os.getenv("LLM_CA_FILE", "").strip()
 DATA_DIR = os.getenv("DATA_DIR", "./data")
 MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "50"))
 

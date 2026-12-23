@@ -62,6 +62,10 @@ quackflow-F14 liest Werte aus PDF-Dokumenten aus. Anwender:innen legen fest, wel
 
 ## Versionen
 
+### 1.13.0
+- KI-Server mit internem Zertifikat: das CA-Zertifikat lässt sich über LLM_CA_FILE bzw. den Helm-Wert llm.caConfigMap hinterlegen, die Zertifikatsprüfung bleibt an
+- Verständlicher Hinweis, wenn das Zertifikat des KI-Servers nicht akzeptiert wird
+
 ### 1.12.0
 - Code aufgeräumt und in kleinere Module aufgeteilt, automatische Tests für App und Extractor
 - Regex: IBAN mit Leerzeichen wird vollständig erkannt
