@@ -62,6 +62,10 @@ quackflow-F14 liest Werte aus PDF-Dokumenten aus. Anwender:innen legen fest, wel
 
 ## Versionen
 
+### 1.13.0
+- Zertifikatsprüfung der KI-Verbindung heißt wie bei firefly-ARC: LLM_VERIFY_TLS bzw. im Chart llm.verifyTls (die bisherigen Namen gelten weiter)
+- Verständlicher Hinweis, wenn das Zertifikat des KI-Servers nicht anerkannt wird
+
 ### 1.12.0
 - Code aufgeräumt und in kleinere Module aufgeteilt, automatische Tests für App und Extractor
 - Regex: IBAN mit Leerzeichen wird vollständig erkannt

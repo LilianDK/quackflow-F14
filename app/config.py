@@ -9,7 +9,9 @@ LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "300"))
 LLM_MAX_CHARS = int(os.getenv("LLM_MAX_CHARS", "60000"))
 # "true": sendet response_format={"type":"json_object"} (vLLM, Ollama, LM Studio unterstützen das)
 LLM_JSON_MODE = os.getenv("LLM_JSON_MODE", "true").lower() == "true"
-LLM_VERIFY_SSL = os.getenv("LLM_VERIFY_SSL", "true").lower() == "true"
+# Zertifikat des KI-Servers prüfen (false nur bei selbstsignierten Zertifikaten im eigenen Netz).
+# LLM_VERIFY_SSL ist der frühere Name und gilt weiter: "false" in einem der beiden schaltet die Prüfung ab.
+LLM_VERIFY_TLS = all(os.getenv(name, "true").strip().lower() != "false" for name in ("LLM_VERIFY_TLS", "LLM_VERIFY_SSL"))
 DATA_DIR = os.getenv("DATA_DIR", "./data")
 MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "50"))
 

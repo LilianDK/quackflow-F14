@@ -8,6 +8,14 @@ from .answer import has_expected_keys, read_answer
 from .prompts import build_messages, format_rule, response_schema
 
 
+CERTIFICATE_HINT = ("Das Zertifikat des KI-Servers wird nicht anerkannt. Bei selbstsignierten Zertifikaten im eigenen Netz "
+                    "LLM_VERIFY_TLS=false setzen (im Chart llm.verifyTls)")
+
+
+def _is_certificate_error(exc: Exception) -> bool:
+    return "CERTIFICATE_VERIFY_FAILED" in str(exc)
+
+
 async def extract_variables(text: str, variables: list[dict], system_prompt: str | None, s) -> tuple[dict, dict, dict]:
     """s: Verbindungseinstellungen (storage.LLMSettings).
     Liefert (Werte, Fundstellen, Info) mit Info = {"raw": Antworttext, "prompt_tokens": ..., "rows": [...]}."""
@@ -24,7 +32,7 @@ async def extract_variables(text: str, variables: list[dict], system_prompt: str
         metadata={"variables": [v["name"] for v in variables], "text_chars": len(text),
                   "truncated": len(text) > config.LLM_MAX_CHARS},
     ) as gen:
-        async with httpx.AsyncClient(timeout=config.LLM_TIMEOUT, verify=s.verify_ssl) as client:
+        async with httpx.AsyncClient(timeout=config.LLM_TIMEOUT, verify=s.verify_tls) as client:
             data = await _complete(client, s, payload)
             if not has_expected_keys(_content(data), variables):
                 # Modell hat ein eigenes Format erfunden: einmal mit klarer Korrektur nachfragen
@@ -67,9 +75,11 @@ async def check(s) -> dict:
     """Prüft, ob der KI-Server erreichbar ist und das eingestellte Modell kennt. s: storage.LLMSettings."""
     result = {"llm_base_url": s.base_url, "llm_model": s.model}
     try:
-        async with httpx.AsyncClient(timeout=5, verify=s.verify_ssl) as client:
+        async with httpx.AsyncClient(timeout=5, verify=s.verify_tls) as client:
             r = await client.get(f"{s.base_url}/models", headers=_headers(s))
     except httpx.HTTPError as exc:
+        if _is_certificate_error(exc):
+            return {**result, "llm": f"nicht erreichbar ({CERTIFICATE_HINT})"}
         return {**result, "llm": f"nicht erreichbar ({exc.__class__.__name__})"}
     if r.status_code != 200:
         return {**result, "llm": f"Fehler {r.status_code}"}
@@ -91,5 +101,7 @@ def error_text(exc: Exception) -> str:
             detail = None
         return f"KI-Fehler {exc.response.status_code}: {detail or exc.response.text[:300]}"
     if isinstance(exc, httpx.HTTPError):
+        if _is_certificate_error(exc):
+            return f"KI nicht erreichbar: {CERTIFICATE_HINT}"
         return f"KI nicht erreichbar: {exc}"
     return f"KI-Antwort war kein gültiges JSON: {exc}"

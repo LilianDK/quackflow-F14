@@ -15,6 +15,7 @@ data:
   LLM_TIMEOUT: {{ .Values.llm.timeout | quote }}
   LLM_MAX_CHARS: {{ .Values.llm.maxChars | quote }}
   LLM_JSON_MODE: {{ .Values.llm.jsonMode | quote }}
+  LLM_VERIFY_TLS: {{ .Values.llm.verifyTls | quote }}
   LLM_VERIFY_SSL: {{ .Values.llm.verifySsl | quote }}
   {{- with .Values.langfuse.baseUrl }}
   LANGFUSE_BASE_URL: {{ . | quote }}
