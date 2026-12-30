@@ -1,3 +1,4 @@
+# Einmalig vor dem ersten Bauen:  docker login dhi.io   (Docker Hardened Images, kostenloses Docker-Konto)
 name: quackflow-f14  # Docker verlangt Kleinbuchstaben
 
 services:
@@ -9,6 +10,7 @@ services:
 
   app:
     build: ./app
+    user: ${APP_USER:-65532:65532}   # nur unter Linux anpassen, siehe .env.example
     image: ${DOCKERHUB_USER:-quackflow}/quackflow-f14-app:${TAG:-latest}
     restart: unless-stopped
     depends_on: [extractor]
@@ -41,21 +43,13 @@ services:
   #   docker compose exec ollama ollama pull gemma4
   # Danach in der .env LLM_BASE_URL=http://ollama:11434/v1 setzen.
   ollama:
-    image: ollama/ollama:0.40.24
+    image: dhi.io/ollama:0-debian13   # nur CPU; mit Grafikkarte ein eigenes Ollama anschließen (README)
     profiles: [ollama]
     restart: unless-stopped
     environment:
       OLLAMA_CONTEXT_LENGTH: "16384"   # Standard ist zu klein für längere PDFs
     volumes:
-      - ollama:/root/.ollama
-    # Mit NVIDIA-Grafikkarte die folgenden Zeilen einkommentieren:
-    # deploy:
-    #   resources:
-    #     reservations:
-    #       devices:
-    #         - driver: nvidia
-    #           count: all
-    #           capabilities: [gpu]
+      - ollama-home:/home/ollama   # gehört dem Benutzer des Images (nicht root)
 
 volumes:
-  ollama:
+  ollama-home:

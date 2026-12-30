@@ -15,12 +15,19 @@ Browser ──► app (FastAPI, :8765) ──► extractor (FastAPI, :8001)   PD
 
 ## Start
 
+Voraussetzung sind Docker Desktop und ein kostenloses Docker-Konto: Die Basis-Images sind
+[Docker Hardened Images](https://docs.docker.com/dhi/) von `dhi.io` und brauchen eine Anmeldung.
+
 ```bash
+docker login dhi.io         # einmalig, mit der Docker-ID
 cp .env.example .env        # optional: LLM_BASE_URL und LLM_MODEL vorbelegen
 docker compose up -d --build
 ```
 
 Dann http://localhost:8765 öffnen. Oben rechts zeigt die Seite, ob Extractor und LLM erreichbar sind.
+
+Die Container laufen ohne Root-Rechte. Unter Linux ohne Docker Desktop in der `.env` `APP_USER=<uid>:<gid>` auf den
+Besitzer des Projektordners setzen, sonst kann die App nicht in `data/` schreiben.
 
 ## Bedienung
 
@@ -144,6 +151,10 @@ docker compose --profile ollama up -d
 docker compose exec ollama ollama pull gemma4
 ```
 
+Dieser Container (gehärtetes Image) nutzt nur die CPU. Mit Grafikkarte Ollama direkt auf dem Rechner starten und wie
+oben anschließen. Wer ihn schon vor Version 1.16.1 genutzt hat, muss das Modell einmal neu laden; das alte Volume
+`quackflow-f14_ollama` kann danach weg.
+
 **Ollama und lange Dokumente:** Ollama arbeitet standardmäßig mit einem kleinen Kontextfenster (je nach Version 2048 bis 4096 Tokens)
 und kürzt längere Prompts ohne Fehlermeldung. Dann findet die KI kaum noch Werte. Abhilfe: Ollama mit größerem Kontext starten,
 z. B. `OLLAMA_CONTEXT_LENGTH=16384`, oder `LLM_MAX_CHARS` verkleinern. Die App zeigt in der Statusspalte einen Hinweis, wenn sie eine Kürzung erkennt.
@@ -168,12 +179,16 @@ Fertige Images: `<benutzer>/quackflow-f14-app` und `<benutzer>/quackflow-f14-ext
 *Settings > Secrets and variables > Actions* die Secrets `DOCKERHUB_USERNAME` und `DOCKERHUB_TOKEN`
 (Docker Hub > Account Settings > Personal access tokens, Recht „Read & Write“) anlegen.
 Danach wird bei jedem Push auf `main` das Tag `latest` hochgeladen, bei einem Git-Tag wie `v1.1.0` zusätzlich `1.1.0`.
-Bei Pull Requests werden die Images nur gebaut.
+Bei Pull Requests werden die Images nur gebaut und geprüft.
+
+Derselbe Token meldet auch bei `dhi.io` an. Vor dem Hochladen startet der Workflow beide Images mit den
+Sicherheitseinstellungen des Clusters und verarbeitet ein Beispiel-PDF (`tools/image_test.sh`, läuft auch lokal).
 
 **Von Hand:**
 
 ```bash
 docker login
+docker login dhi.io
 DOCKERHUB_USER=<benutzer> docker compose build
 DOCKERHUB_USER=<benutzer> docker compose push app extractor
 ```
@@ -208,6 +223,7 @@ Der Chart liegt in [`charts/quackflowf14`](charts/quackflowf14), aufgebaut wie b
 * **Image-Tag** setzt der Workflow nach jedem Build auf `main` automatisch. Rollback = Git-Revert.
 * **Datenspeicher:** ein PVC (`persistence.*`), deshalb läuft die App mit genau einem Pod. Das PVC bleibt erhalten, wenn die App gelöscht wird.
 * **Sicherheit:** Container laufen ohne Root-Rechte mit schreibgeschütztem Dateisystem (nur `/data` und `/tmp` beschreibbar).
+  Die Images sind gehärtet: keine Shell, kein Paketmanager. `kubectl exec … sh` geht deshalb nicht, stattdessen `kubectl debug` verwenden.
 * **Zugriff von außen:** wie bei app-portal über die HTTPRoute der Plattform auf den Service `quackflowf14` (Port 80).
 
 ### Einrichtung in Argo CD (UI)
@@ -299,6 +315,7 @@ extractor/                Microservice: PDF-Text auslesen und Fundstellen markie
   highlight.py            Fundstellen suchen und orange markieren
   tests/                  Tests mit erzeugten Beispiel-PDFs
 tools/mock_llm.py         Fake-KI-Server für lokale Tests ohne Modell
+tools/image_test.sh       Docker-Images bauen, wie im Cluster starten und ein PDF verarbeiten
 charts/quackflowf14/     Helm-Chart für Kubernetes (Argo CD: argocd/application.yaml)
 ```
 

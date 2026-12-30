@@ -2,6 +2,9 @@
 # Einmalig in GitHub unter Settings > Secrets and variables > Actions anlegen:
 #   DOCKERHUB_USERNAME  Docker-Hub-Benutzername
 #   DOCKERHUB_TOKEN     Docker-Hub-Zugriffstoken (Account Settings > Personal access tokens, Recht "Read & Write")
+# Derselbe Token meldet auch bei dhi.io an (Docker Hardened Images, die Basis der Images). Pull Requests aus Forks
+# bekommen keine Secrets, dort wird der Bau übersprungen.
+# Vor dem Hochladen startet der Job "check" beide Images mit den Sicherheitseinstellungen des Clusters.
 # Läuft bei jedem Push auf main (Tags "latest" und "sha-xxxxxxx") und bei Versions-Tags wie v1.1.0 (Tag "1.1.0").
 # Danach schreibt er Image-Namen und Tag in charts/quackflowf14/values-prod.yaml -> Argo CD synct (GitOps).
 # SBOM: Jedes hochgeladene Image bekommt eine SBOM-Attestierung (docker buildx imagetools inspect --format
@@ -29,7 +32,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Merge auf main = Auslieferung im Cluster: erst starten und ein PDF verarbeiten, dann hochladen
+  check:
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bei dhi.io anmelden (Basis-Images)
+        uses: docker/login-action@v3
+        with:
+          registry: dhi.io
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Images bauen, starten und ein PDF verarbeiten
+        run: bash tools/image_test.sh
+
   build:
+    needs: check
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -43,6 +67,13 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: docker/login-action@v3
         with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Bei dhi.io anmelden (Basis-Images)
+        uses: docker/login-action@v3
+        with:
+          registry: dhi.io
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
