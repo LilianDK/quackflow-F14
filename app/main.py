@@ -46,7 +46,8 @@ async def lifespan(_app: FastAPI):
     tracing.flush()  # offene Langfuse-Traces beim Beenden senden
 
 
-app = FastAPI(title="quackflow-F14", version=VERSION, lifespan=lifespan)
+# FastAPIs eigenes Tracing bleibt aus: Es würde sich an Langfuse hängen und "process-pdf" wäre dort nicht mehr der oberste Eintrag.
+app = FastAPI(title="quackflow-F14", version=VERSION, lifespan=lifespan, telemetry={"tracing": False})
 
 
 # Kennung des Browsers (von der Oberfläche erzeugt). Keine Anmeldung: Sie trennt nur die Einstellungen.
