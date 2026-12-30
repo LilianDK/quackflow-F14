@@ -22,7 +22,8 @@ app.kubernetes.io/managed-by: {{ $ctx.Release.Service }}
 helm.sh/chart: {{ printf "%s-%s" $ctx.Chart.Name $ctx.Chart.Version }}
 {{- end -}}
 
-{{/* Sicherheitseinstellungen für alle Container */}}
+{{/* Sicherheitseinstellungen für alle Container. Das Image bringt den Benutzer 65532 mit, läuft aber auch mit jedem
+     anderen. 10001 bleibt, weil die Dateien im bestehenden Datenspeicher diesem Benutzer gehören. */}}
 {{- define "quackflow.podSecurity" -}}
 runAsNonRoot: true
 runAsUser: 10001
