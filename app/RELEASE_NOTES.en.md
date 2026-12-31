@@ -70,6 +70,11 @@ quackflow-F14 extracts values from PDF documents. Users define which values to l
 
 ## Versions
 
+### 1.18.0
+- Hints for the variables and descriptions and notes of the profiles are now available in German and English: whoever changes a text in one language overwrites the other version. Your own language model translates in the background and catches up on what is left over without a connection
+- During extraction the AI still receives exactly the wording someone wrote
+- Under “Translations”, every translation is listed with source, direction, time, model, prompt version and, for profiles, the person
+
 ### 1.17.0
 - The whole app is now available in English as well: the button “EN” or “DE” at the top right switches the language, and the browser remembers the choice
 

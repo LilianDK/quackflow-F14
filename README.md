@@ -43,12 +43,27 @@ The interface is available in German and English. The button in the header shows
 The browser remembers the choice; without one, the app starts in German. Switching keeps everything that has been typed.
 
 - The switch covers the interface, the messages of the server and the release notes.
-- Variable names, hints, system prompts, profiles and extracted values stay as people or the documents wrote them. The Excel
+- Hints for variables and the descriptions and notes of profiles are translated in both directions, see below. Variable names,
+  system prompts, names of profiles and extracted values stay as people or the documents wrote them. The Excel
   export keeps its German sheet names and headings.
 
 German is the language in the code. The English texts are in `app/static/js/lang-en.js` (German text → English text), and
 `app/static/js/lang.js` applies them to the page. Elements with `translate="no"` are never translated.
 `app/tests/test_lang.py` fails if a text of the page or a message of the server has no English version.
+
+### Translation of hints and descriptions
+
+In these texts, German and English have equal rank. Whoever changes a text in one language makes it the source, and the connected LLM overwrites the other version in the background. A translation never starts another one.
+
+- **Fields:** hints for variables, descriptions of profiles and notes of versions. Entries of fewer than three words are the same in both languages.
+- **Not translated:** names of variables and profiles, because they are column headings and search terms, and the system prompt.
+- **Extraction uses the original:** the app stores the wording someone wrote, and the LLM receives exactly this wording when it reads a document, whatever the language of the interface. The translation is only for display, so a tested profile version never changes.
+- **Without a model:** the text is saved, both languages show the original, and the section says “Übersetzung ausstehend” (translation pending). The app tries again after every save and every 5 minutes. Texts from before this function count as German and are translated the same way.
+- **Check:** an answer that is empty, far too long or short, or that has lost a number is rejected, and the translation stays pending until the next restart or change.
+- **Lineage:** `data/translations.db` records source, translation, direction, time, model and prompt version of every translation, for profiles also the creator of the version. The page shows the list under “Übersetzungen” (translations), the API under `GET /api/variables/translations` and `GET /api/profiles/{id}/translations`. The server log contains direction, model and prompt version, but neither texts nor the ID of the browser.
+- **API:** the header `X-Language: de` or `en` sets the language of these texts in requests and answers, without it German applies.
+
+The rules and the prompt are in `app/bilingual.py`, the storage is in `app/bilingual_texts.py`, and `app/translations.py` connects both to variables and profiles.
 
 ## API
 

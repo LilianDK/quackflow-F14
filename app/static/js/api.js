@@ -27,6 +27,7 @@ function detailText(detail) {
   return detail;
 }
 
+const inLanguage = (lang, options = {}) => ({ ...options, headers: { ...options.headers, "X-Language": lang } });
 const json = (method, data) => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
 
 function form(fields) {
@@ -38,16 +39,19 @@ function form(fields) {
 export const api = {
   health: () => request("api/health"),
   releaseNotes: (lang) => request(`api/release-notes?lang=${lang}`),
-  getVariables: () => request("api/variables"),
-  saveVariables: (variables) => request("api/variables", json("PUT", variables)),
+  // Texte kommen und gehen in der angegebenen Sprache
+  getVariables: (lang) => request("api/variables", inLanguage(lang)),
+  saveVariables: (variables, lang) => request("api/variables", inLanguage(lang, json("PUT", variables))),
+  getVariablesTranslations: () => request("api/variables/translations"),
   getSystemPrompt: () => request("api/system-prompt"),
   saveSystemPrompt: (prompt) => request("api/system-prompt", json("PUT", { prompt })),
-  getProfiles: () => request("api/profiles"),
-  createProfile: (data) => request("api/profiles", json("POST", data)),
+  getProfiles: (lang) => request("api/profiles", inLanguage(lang)),
+  getProfileTranslations: (id) => request(`api/profiles/${encodeURIComponent(id)}/translations`),
+  createProfile: (data, lang) => request("api/profiles", inLanguage(lang, json("POST", data))),
   startNewProfile: () => request("api/profiles/new", { method: "POST" }),
-  addProfileVersion: (id, data) => request(`api/profiles/${encodeURIComponent(id)}/versions`, json("POST", data)),
+  addProfileVersion: (id, data, lang) => request(`api/profiles/${encodeURIComponent(id)}/versions`, inLanguage(lang, json("POST", data))),
   archiveProfile: (id, archived) => request(`api/profiles/${encodeURIComponent(id)}/archived`, json("PUT", { archived })),
-  loadProfile: (id, version) => request(`api/profiles/${encodeURIComponent(id)}/versions/${version}/load`, { method: "POST" }),
+  loadProfile: (id, version, lang) => request(`api/profiles/${encodeURIComponent(id)}/versions/${version}/load`, inLanguage(lang, { method: "POST" })),
   unzip: (file) => request("api/unzip", form({ file })),
   process: (file, method) => request("api/process", form({ file, method })),
 

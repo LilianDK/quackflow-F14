@@ -73,6 +73,11 @@ quackflow-F14 liest Werte aus PDF-Dokumenten aus. Anwender:innen legen fest, wel
 
 ## Versionen
 
+### 1.18.0
+- Hinweise zu den Variablen sowie Beschreibungen und Notizen der Profile gibt es jetzt auf Deutsch und Englisch: Wer einen Text in einer Sprache ändert, überschreibt damit die andere Fassung. Das eigene Sprachmodell übersetzt im Hintergrund und holt nach, was ohne Verbindung liegen bleibt
+- Bei der Extraktion bekommt die KI weiterhin genau den Wortlaut, den jemand geschrieben hat
+- Unter „Übersetzungen“ steht zu jeder Übersetzung Quelle, Richtung, Zeitpunkt, Modell, Version der Anweisung und bei Profilen die Person
+
 ### 1.17.0
 - Die ganze App gibt es jetzt auch auf Englisch: Der Knopf „EN“ oder „DE“ oben rechts schaltet die Sprache um, der Browser merkt sich die Wahl
 

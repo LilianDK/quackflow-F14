@@ -218,6 +218,15 @@ window.LANG_EN = {
   "{n} Seiten · {n2} Zeilen": "{n} pages · {n2} rows",
   "1 Seite · {n} Positionen": "1 page · {n} items",
   "1 Seite · {n} Zeilen": "1 page · {n} rows",
+  // Übersetzung der Eingaben
+  "Die Hinweise in diesem Formular sind englisch. Was Sie ändern, wird ins Deutsche übersetzt und ersetzt dort die bisherige Fassung.": "The hints in this form are in English. What you change is translated into German and replaces the previous German version.",
+  "Die Hinweise in diesem Formular sind deutsch. Was Sie ändern, wird ins Englische übersetzt und ersetzt dort die bisherige Fassung.": "The hints in this form are in German. What you change is translated into English and replaces the previous English version.",
+  "Übersetzungen": "Translations",
+  "Übersetzung ausstehend: 1 Text": "Translation pending: 1 text",
+  "Übersetzung ausstehend: {n} Texte": "Translation pending: {n} texts",
+  "Modell": "Model",
+  "Version der Anweisung": "Prompt version",
+  "Eingegeben von": "Entered by",
   // Hinweise zum API-Schlüssel
   "API-Schlüssel nicht verwendbar. {t}": "API key not usable. {t}",
   "In der App ist kein {a} angekommen. {b}": "No {a} has reached the app. {b}",

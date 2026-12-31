@@ -2,6 +2,7 @@
 // state.profiles enthält einen Eintrag je Version; profile_id verbindet die Versionen eines Profils.
 import { $, esc, errorHtml, settings } from "./dom.js";
 import { api } from "./api.js";
+import { showTranslations } from "./translations.js";
 import { SCOPES, state, TYPES } from "./state.js";
 import { onOpen, reopen, setOpen } from "./accordion.js";
 import { addVar, hasUnsavedVars, renderVars } from "./variables.js";
@@ -161,7 +162,7 @@ function renderDetail(p) {
     <div class="profile-versions">${versions.map((x) => `
       <button type="button" class="profile-version-row" data-version-id="${esc(x.id)}" aria-pressed="${x.id === p.id}">
         <span class="profile-v">v${x.version}</span>
-        <span class="profile-version-text"><span>${esc(x.note || (x.version === 1 ? "Erste Version" : "Ohne Notiz"))}</span>
+        <span class="profile-version-text"><span>${x.note ? asIs(x.note) : x.version === 1 ? "Erste Version" : "Ohne Notiz"}</span>
           <span class="profile-version-by">${formatDate(x.date)}, ${esc(x.creator)}</span></span>
         ${x.id === state.activeProfileId ? tag("Geladen") : ""}
       </button>`).join("")}</div>
@@ -172,7 +173,9 @@ function renderDetail(p) {
     <ul class="profile-vars">${p.variables.map((v) =>
       `<li><span translate="no">${esc(v.name)}</span><span class="profile-var-type">${TYPES[v.type]}, ${SCOPES[v.scope]}</span></li>`).join("")}</ul>
     <h4 class="label">System-Prompt</h4>
-    <pre class="profile-prompt" translate="no" tabindex="0">${esc(p.system_prompt)}</pre>`;
+    <pre class="profile-prompt" translate="no" tabindex="0">${esc(p.system_prompt)}</pre>
+    <div id="profile-translations" hidden></div>`;
+  showTranslations($("profile-translations"), () => api.getProfileTranslations(p.profile_id));
 }
 
 function differences(from, to) {
@@ -210,7 +213,7 @@ async function confirmLoad() {
 
 async function load(id) {
   const p = byId(id);
-  applySettings(await api.loadProfile(p.profile_id, p.version), id);
+  applySettings(await api.loadProfile(p.profile_id, p.version, state.language), id);
   say(`<span class="status-ok">Version ${p.version} geladen.</span>`);
   reprocessAll();
 }
@@ -288,7 +291,7 @@ async function submitSave(e) {
   }
   let saved;
   try {
-    saved = savingVersion ? await api.addProfileVersion(active().profile_id, data) : await api.createProfile(data);
+    saved = savingVersion ? await api.addProfileVersion(active().profile_id, data, Lang.current) : await api.createProfile(data, Lang.current);
   } catch (err) {
     $("save-msg").innerHTML = errorHtml(err.message);
     return;
@@ -302,8 +305,20 @@ async function submitSave(e) {
   say(`<span class="status-ok">${savingVersion ? `Version ${saved.version}` : "Profil"} gespeichert.</span>`);
 }
 
+/** Hinweise, Beschreibungen und Notizen in der gewählten Sprache holen. Offene Eingaben bleiben, wie sie sind. */
+async function reloadTexts() {
+  if (hasUnsavedVars()) return;
+  const lang = Lang.current;
+  const [variables, saved] = await Promise.all([api.getVariables(lang), api.getProfiles(lang)]);
+  if (hasUnsavedVars() || lang !== Lang.current) return;
+  Object.assign(state, { language: lang, variables, profiles: saved.profiles });
+  reopen("vars");
+  renderProfile();
+}
+
 export function initProfiles() {
   document.addEventListener("lang:change", renderProfile);
+  document.addEventListener("lang:change", () => reloadTexts().catch((err) => say(errorHtml(err.message))));
   onOpen("profiles", openManage);
   $("profile-start").addEventListener("click", () => {
     if (settingsAtRisk()) $("start-warn").hidden = false;
