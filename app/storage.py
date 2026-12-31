@@ -95,11 +95,11 @@ def save_active_profile(version_id: str, workspace: str) -> None:
 @dataclass
 class LLMSettings:
     """Verbindung zur KI, ausschließlich aus der .env bzw. den Umgebungsvariablen (im Cluster: ConfigMap/Secret)."""
-    base_url: str
-    model: str
-    api_key: str = ""
-    json_mode: bool = True
-    verify_tls: bool = True
+    base_url: str  # Adresse des Sprachmodells
+    model: str  # Name des Modells
+    api_key: str = ""  # Schlüssel für den Zugang, leer = ohne
+    json_mode: bool = True  # Antwort als JSON erzwingen
+    verify_tls: bool = True  # Zertifikat des Servers prüfen
 
 
 def load_llm_settings() -> LLMSettings:

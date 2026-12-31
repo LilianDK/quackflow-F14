@@ -26,8 +26,8 @@ class Extraction:
     quotes: dict                                  # Fundstellen dazu
     multi: dict = field(default_factory=dict)     # Variablen "mehrfach": {Name: [{"value", "quote"}]}
     rows: list = field(default_factory=list)      # Positionen: [{"values", "quotes"}] (Variablen "je Position")
-    method: str = "ki"
-    notes: list = field(default_factory=list)
+    method: str = "ki"  # Verfahren, mit dem die Werte gefunden wurden
+    notes: list = field(default_factory=list)  # Hinweise zum Auslesen für die Oberfläche
 
     def note(self, text: str | None) -> None:
         if text:

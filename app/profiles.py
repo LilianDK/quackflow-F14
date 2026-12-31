@@ -54,8 +54,13 @@ def _entry(profile: dict, version: dict) -> dict:
 def _new_version(number: int, creator: str, llm: str, note: str, variables: list[dict], system_prompt: str) -> dict:
     if not variables:
         raise ProfileError("Bitte zuerst mindestens eine Variable definieren.")
-    return {"version": number, "date": date.today().isoformat(), "creator": creator, "llm": llm, "note": note,
-            "variables": variables, "system_prompt": system_prompt}
+    return {"version": number,                 # laufende Nummer der Version
+            "date": date.today().isoformat(),  # Datum, an dem sie angelegt wurde
+            "creator": creator,                # wer sie angelegt hat
+            "llm": llm,                        # Sprachmodell, mit dem die Version erprobt ist
+            "note": note,                      # Notiz, was sich geändert hat
+            "variables": variables,            # Werte, die aus dem Dokument gelesen werden
+            "system_prompt": system_prompt}    # Anweisung an das Sprachmodell
 
 
 def list_versions() -> list[dict]:

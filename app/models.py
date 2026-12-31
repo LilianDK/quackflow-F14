@@ -13,11 +13,11 @@ Method = Literal["auto", "ki", "regex"]  # Automatisch, nur KI, Keine KI
 
 
 class Variable(BaseModel):
-    name: str = Field(min_length=1, max_length=100)
-    description: str = ""
-    type: VariableType = "text"
-    regex: str = ""
-    scope: Scope = "once"
+    name: str = Field(min_length=1, max_length=100)  # Name der Variable, zugleich Spaltenüberschrift
+    description: str = ""  # Hinweis für die KI, was gesucht ist
+    type: VariableType = "text"  # Typ des Werts, siehe TYPE_HINTS
+    regex: str = ""  # regulärer Ausdruck für die Suche, leer = ohne
+    scope: Scope = "once"  # wie oft der Wert im Dokument vorkommt
 
     @model_validator(mode="before")
     @classmethod
@@ -42,7 +42,7 @@ class Variable(BaseModel):
 
 
 class SystemPrompt(BaseModel):
-    prompt: str = Field(max_length=20000)
+    prompt: str = Field(max_length=20000)  # Text des System-Prompts, leer = Standard
 
 
 def _text(max_length: int, min_length: int = 0):
@@ -51,23 +51,23 @@ def _text(max_length: int, min_length: int = 0):
 
 class NewVersion(BaseModel):
     """Variablen und System-Prompt nimmt das Backend aus den aktuellen Einstellungen des Browsers."""
-    creator: _text(80, 1)
-    llm: _text(100, 1)
-    note: _text(200) = ""
+    creator: _text(80, 1)  # wer die Version angelegt hat
+    llm: _text(100, 1)  # Sprachmodell, mit dem die Version erprobt ist
+    note: _text(200) = ""  # Notiz zur Version
 
 
 class NewProfile(BaseModel):
-    customer: _text(80) = ""
-    name: _text(80, 1)
-    description: _text(200) = ""
-    creator: _text(80, 1)
-    llm: _text(100, 1)
+    customer: _text(80) = ""  # Kunde, für den das Profil gilt
+    name: _text(80, 1)  # Name des Profils, je Kunde eindeutig
+    description: _text(200) = ""  # Kurzbeschreibung
+    creator: _text(80, 1)  # wer die Version angelegt hat
+    llm: _text(100, 1)  # Sprachmodell, mit dem die Version erprobt ist
 
 
 class Archived(BaseModel):
-    archived: bool
+    archived: bool  # true = archivieren, false = wiederherstellen
 
 
 class ExportRequest(BaseModel):
-    variables: list[Variable]
-    results: list[dict]
+    variables: list[Variable]  # Variablen, zugleich Spalten der Tabelle
+    results: list[dict]  # ausgelesene Werte je Dokument
