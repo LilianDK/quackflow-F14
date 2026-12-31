@@ -120,6 +120,13 @@ class Texts:
                     self._note(con, place, entry)
         return result
 
+    def original(self, place: str, text: str) -> str:
+        """The wording someone wrote, for a text that comes back from the page in either language. Unknown texts stay as they are."""
+        for row in self._rows(place):
+            if row["de"] and row["en"] and text in (row["de"], row["en"]):
+                return row[row["source"]]
+        return text
+
     def copy(self, source: str, place: str, content: Any, patterns: Sequence[str]) -> None:
         """The app copies `content` as it is stored from one document to another. The translations go with it, also pending ones."""
         self.accept(place, content, None, patterns, "de", copied_from=[source])

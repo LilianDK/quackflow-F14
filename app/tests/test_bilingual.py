@@ -125,6 +125,12 @@ def test_documents_that_keep_the_original(app):
     assert app.run() == 1 and app.read("en") == note(EN2)
 
 
+def test_original_wording(app):
+    app.save(note(EN), "en")
+    app.run()
+    assert [app.texts.original("note/1", text) for text in (DE, EN, DE2)] == [EN, EN, DE2]
+
+
 def test_copy_with_pending_translations(app):
     app.texts.replace = None
     app.save(note(EN), "en")
