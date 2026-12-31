@@ -72,6 +72,9 @@ quackflow-F14 liest Werte aus PDF-Dokumenten aus. Anwender:innen legen fest, wel
 
 ## Versionen
 
+### 1.16.3
+- Oben auf jeder Seite steht jetzt der Hinweis, dass quackflow-F14 ein Prototyp ist und gerade nutzerzentrierte Tests laufen
+
 ### 1.16.2
 - Python-Pakete von App und PDF-Dienst aktualisiert, darunter die Bibliotheken zum Lesen und Markieren von PDFs. An der Bedienung ändert sich nichts
 
