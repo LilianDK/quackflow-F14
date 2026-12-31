@@ -23,7 +23,8 @@ initNotes();
 initParade();
 
 let profiles;
-[state.variables, state.systemPrompt, profiles] = await Promise.all([api.getVariables(), api.getSystemPrompt(), api.getProfiles()]);
+state.language = Lang.current;
+[state.variables, state.systemPrompt, profiles] = await Promise.all([api.getVariables(state.language), api.getSystemPrompt(), api.getProfiles(state.language)]);
 state.profiles = profiles.profiles;
 state.activeProfileId = profiles.active_id;
 renderPromptState();

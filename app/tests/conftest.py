@@ -19,6 +19,8 @@ def data_dir(tmp_path, monkeypatch):
     monkeypatch.setattr(storage, "SYSTEM_PROMPT_FILE", tmp_path / "system_prompt.txt")
     monkeypatch.setattr(storage, "WORKSPACES_DIR", tmp_path / "workspaces")
     monkeypatch.setattr(profiles, "PROFILES_FILE", tmp_path / "profiles.json")
+    import translations
+    monkeypatch.setattr(translations.worker, "start", lambda: None)   # Tests rufen run_once() selbst auf
     return tmp_path
 
 

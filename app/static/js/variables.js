@@ -1,6 +1,7 @@
 // Variablen verwalten: Liste bearbeiten und speichern
 import { $, esc, errorHtml } from "./dom.js";
 import { api } from "./api.js";
+import { showTranslations } from "./translations.js";
 import { SCOPES, state, TYPES } from "./state.js";
 import { onOpen, setOpen } from "./accordion.js";
 import { renderResults } from "./results.js";
@@ -55,7 +56,7 @@ export function addVar() {
 
 async function saveVars() {
   try {
-    state.variables = await api.saveVariables(draft.filter((v) => v.name.trim()));
+    state.variables = await api.saveVariables(draft.filter((v) => v.name.trim()), state.language);
   } catch (err) {
     $("var-msg").innerHTML = errorHtml(err.message);
     return;
@@ -65,6 +66,7 @@ async function saveVars() {
   renderProfile();
   setOpen("vars", false);
   reprocessAll();
+  if (state.language !== Lang.current) document.dispatchEvent(new Event("lang:change"));   // während der Eingabe umgeschaltet
 }
 
 export function initVariables() {
@@ -83,5 +85,10 @@ export function initVariables() {
   $("add-var").addEventListener("click", addVar);
   $("save-vars").addEventListener("click", saveVars);
   $("vars-cancel").addEventListener("click", () => setOpen("vars", false));
-  onOpen("vars", () => { draft = state.variables.map((v) => ({ ...v })); $("var-msg").textContent = ""; renderVars(); });
+  onOpen("vars", () => { draft = state.variables.map((v) => ({ ...v })); $("var-msg").textContent = ""; renderVars();
+    $("var-language").textContent = state.language === "en"
+      ? "Die Hinweise in diesem Formular sind englisch. Was Sie ändern, wird ins Deutsche übersetzt und ersetzt dort die bisherige Fassung."
+      : "Die Hinweise in diesem Formular sind deutsch. Was Sie ändern, wird ins Englische übersetzt und ersetzt dort die bisherige Fassung.";
+    showTranslations($("var-translations"), api.getVariablesTranslations);
+  });
 }

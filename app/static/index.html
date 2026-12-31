@@ -28,6 +28,8 @@
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/profiles.css">
   <link rel="stylesheet" href="css/parade.css">
+  <script src="js/lang-en.js"></script>
+  <script src="js/lang.js" data-key="quackflow-language"></script>
 </head>
 <body>
 <div class="prototype-banner" role="note">DIES IST EIN PROTOTYP UND KEINE VOLLWERTIGE ANWENDUNG. GEGENWÄRTIG FÜHREN WIR GERADE NUTZERZENTRIERTE TESTS DURCH.</div>
@@ -37,6 +39,7 @@
     <span class="version-line"><span id="version" class="version"></span>
     <button id="notes-open" class="info-btn" type="button" title="Release Notes" aria-label="Release Notes anzeigen">i</button></span>
   </div>
+  <button class="ghost" type="button" data-lang-switch translate="no">EN</button>
   <button id="theme-toggle" class="ghost" type="button" aria-label="Farbmodus wechseln"></button>
 </header>
 
@@ -158,8 +161,10 @@
       </button>
       <div id="vars-box" class="acc-body" hidden>
         <p class="hint">Diese Variablen sucht die KI in jedem PDF und sie bilden die Spalten der Ergebnistabelle. Ein sprechender Name und ein Hinweis für die KI verbessern die Trefferqualität. „Vorkommen“ legt fest, wie oft ein Wert im Dokument steht: „einmal“ je Dokument (z. B. Abrufnummer), „je Position“ für jede Tabellenzeile (z. B. Leistungskategorie, Menge) oder „mehrfach“, wenn es mehrere Werte gibt, die alle für jede Position gelten (z. B. mehrere Projekt-IDs). Tabelle und Excel zeigen eine Zeile je Kombination. Mit „mehrfach“ stehen Beträge je Position deshalb mehrmals da und dürfen nicht einfach summiert werden. Das Regex-Muster wird genutzt, wenn die KI nicht erreichbar ist oder „Keine KI“ gewählt ist; mit einer Klammergruppe <code>( )</code> zählt nur deren Inhalt. Enter legt eine neue Zeile an.</p>
+        <p id="var-language" class="hint"></p>
         <div id="var-list"></div>
         <button id="add-var" class="secondary">+ Variable hinzufügen</button>
+        <div id="var-translations" hidden></div>
         <div id="var-msg" class="msg"></div>
         <div class="panel-foot">
           <button id="vars-cancel" class="ghost">Abbrechen</button>

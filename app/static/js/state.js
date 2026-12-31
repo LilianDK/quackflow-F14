@@ -6,6 +6,7 @@ export const TYPES = { text: "Text", alnum: "Alphanumerisch", number: "Zahl", da
 export const SCOPES = { once: "einmal", multi: "mehrfach", row: "je Position" };
 
 export const state = {
+  language: "de",                             // Sprache der geladenen Texte: Umschalten ändert ungespeicherte Eingaben nicht
   variables: [],                              // gespeicherte Variablen
   systemPrompt: { prompt: "", default: "" },  // aktueller und Standard-System-Prompt
   profiles: [],                               // gespeicherte Profile, ein Eintrag je Version

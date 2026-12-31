@@ -67,6 +67,14 @@ def list_versions() -> list[dict]:
     return [_entry(p, v) for p in _read() for v in p["versions"]]
 
 
+def load_all() -> list[dict]:
+    return _read()
+
+
+def get(profile_id: str) -> dict:
+    return _find(_read(), profile_id)
+
+
 def create(customer: str, name: str, description: str, creator: str, llm: str,
            variables: list[dict], system_prompt: str) -> dict:
     with _lock:

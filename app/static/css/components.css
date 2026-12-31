@@ -132,3 +132,11 @@ td.hit { box-shadow: inset var(--accent-bar) 0 0 var(--hit); }   /* Wert ist im 
   padding: var(--space-6); text-align: center; font-size: var(--text-sm); color: var(--muted);
 }
 .viewer-empty strong { font-size: var(--text-lg); color: var(--text); }
+
+/* ---------- Übersetzungen der Eingaben (js/translations.js) ---------- */
+.translations { margin: 12px 0; font-size: .875rem }
+.translations p { margin: 6px 0 }
+.translations summary { cursor: pointer }
+.tr-log details { margin: 8px 0 0; padding: 8px 12px; border: 1px solid var(--line, currentColor); border-radius: 8px }
+.tr-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px }
+.tr-pair p { white-space: pre-wrap; overflow-wrap: anywhere }

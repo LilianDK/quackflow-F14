@@ -4,6 +4,7 @@ Aufbau:
   storage.py           Variablen und System-Prompt je Browser speichern, KI-Verbindung aus der .env
   profiles.py          Profile mit Kunde und Versionen, für alle sichtbar
   pipeline.py          ein PDF verarbeiten (Extractor -> KI oder Regex -> Markierung)
+  translations.py      Hinweise, Beschreibungen und Notizen in zwei Sprachen (bilingual.py, bilingual_texts.py)
   extractor_client.py  Aufrufe an den Extractor-Microservice
   llm/                 Aufrufe an die interne KI-Infrastruktur (Prompt, Antwort, HTTP)
   regex_extract.py     Extraktion ohne KI
@@ -16,7 +17,7 @@ import os
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, Response
@@ -28,7 +29,9 @@ import llm
 import profiles
 import storage
 import tracing
+import translations
 from archive import pdfs_from_zip
+from bilingual import language
 from excel import build_workbook
 from models import Archived, ExportRequest, Method, NewProfile, NewVersion, SystemPrompt, Variable
 from pipeline import process_pdf
@@ -36,13 +39,16 @@ from pipeline import process_pdf
 HERE = Path(__file__).parent
 # Versionsnummer steht in app/VERSION (bei jeder Änderung hochzählen), Release Notes in app/RELEASE_NOTES.md
 VERSION = (HERE / "VERSION").read_text(encoding="utf-8").strip()
+NOTES = {"de": "RELEASE_NOTES.md", "en": "RELEASE_NOTES.en.md"}
 BUILD = os.getenv("APP_BUILD", "").strip()  # im Cluster der Image-Tag (sha-…), nur in /api/health
 MAX_BYTES = config.MAX_UPLOAD_MB * 1024 * 1024
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    translations.worker.start()
     yield
+    translations.worker.stop()
     tracing.flush()  # offene Langfuse-Traces beim Beenden senden
 
 
@@ -52,6 +58,9 @@ app = FastAPI(title="quackflow-F14", version=VERSION, lifespan=lifespan, telemet
 
 # Kennung des Browsers (von der Oberfläche erzeugt). Keine Anmeldung: Sie trennt nur die Einstellungen.
 Workspace = Annotated[str | None, Header(alias="X-Workspace", pattern=r"^[0-9a-f]{32}$")]
+
+# Sprache der Texte in Anfrage und Antwort: de oder en, ohne Angabe Deutsch
+Language = Annotated[str, Depends(lambda x_language=Header(None): language(x_language))]
 
 
 async def read_upload(file: UploadFile) -> bytes:
@@ -76,23 +85,29 @@ async def health():
 
 # ---------- Einstellungen ----------
 @app.get("/api/release-notes")
-def release_notes():
-    """Inhalt von app/RELEASE_NOTES.md für das Info-Fenster in der Kopfzeile."""
-    path = HERE / "RELEASE_NOTES.md"
+def release_notes(lang: Literal["de", "en"] = "de"):
+    """Inhalt von app/RELEASE_NOTES.md (oder der englischen Fassung) für das Info-Fenster in der Kopfzeile."""
+    path = HERE / NOTES[lang]
     return {"version": VERSION, "markdown": path.read_text(encoding="utf-8") if path.exists() else ""}
 
 
 @app.get("/api/variables")
-def get_variables(workspace: Workspace = None):
-    return storage.load_variables(workspace)
+def get_variables(lang: Language, workspace: Workspace = None):
+    return translations.variables(workspace, lang)
 
 
 @app.put("/api/variables")
-def put_variables(variables: list[Variable], workspace: Workspace = None):
+def put_variables(variables: list[Variable], lang: Language, workspace: Workspace = None):
     names = [v.name for v in variables]
     if len(names) != len(set(names)):
         raise HTTPException(400, "Variablennamen müssen eindeutig sein.")
-    return storage.save_variables([v.model_dump() for v in variables], workspace)
+    return translations.save_variables([v.model_dump() for v in variables], workspace, lang)
+
+
+@app.get("/api/variables/translations")
+def get_variables_translations(workspace: Workspace = None):
+    """Herkunft der Übersetzungen: Quelle, Übersetzung, Richtung, Zeit, Modell, Version der Anweisung und Person."""
+    return translations.of_variables(workspace)
 
 
 def _prompt_response(workspace: str | None) -> dict:
@@ -133,18 +148,23 @@ OwnWorkspace = Annotated[str, Depends(own_workspace)]
 
 
 @app.get("/api/profiles")
-def get_profiles(workspace: Workspace = None):
+def get_profiles(lang: Language, workspace: Workspace = None):
     """Alle Profile, ein Eintrag je Version, und die zuletzt geladene Version dieses Browsers."""
-    return {"profiles": profiles.list_versions(), "active_id": storage.load_active_profile(workspace) if workspace else None}
+    return {"profiles": translations.versions(lang), "active_id": storage.load_active_profile(workspace) if workspace else None}
+
+
+@app.get("/api/profiles/{profile_id}/translations")
+def get_profile_translations(profile_id: str):
+    return translations.of_profile(profile_id)
 
 
 @app.post("/api/profiles")
-def create_profile(body: NewProfile, workspace: OwnWorkspace):
+def create_profile(body: NewProfile, workspace: OwnWorkspace, lang: Language):
     """Aktuelle Einstellungen des Browsers als neues Profil (Version 1) speichern."""
     saved = profiles.create(**body.model_dump(), variables=storage.load_variables(workspace),
                             system_prompt=storage.load_system_prompt(workspace))
     storage.save_active_profile(saved["id"], workspace)
-    return saved
+    return translations.saved(saved, workspace, lang)
 
 
 @app.post("/api/profiles/new")
@@ -157,22 +177,23 @@ def start_new_profile(workspace: OwnWorkspace):
 
 
 @app.post("/api/profiles/{profile_id}/versions")
-def add_profile_version(profile_id: str, body: NewVersion, workspace: OwnWorkspace):
+def add_profile_version(profile_id: str, body: NewVersion, workspace: OwnWorkspace, lang: Language):
     """Aktuelle Einstellungen des Browsers als nächste Version speichern."""
     saved = profiles.add_version(profile_id, **body.model_dump(), variables=storage.load_variables(workspace),
                                  system_prompt=storage.load_system_prompt(workspace))
     storage.save_active_profile(saved["id"], workspace)
-    return saved
+    return translations.saved(saved, workspace, lang)
 
 
 @app.post("/api/profiles/{profile_id}/versions/{version}/load")
-def load_profile(profile_id: str, version: int, workspace: OwnWorkspace):
+def load_profile(profile_id: str, version: int, workspace: OwnWorkspace, lang: Language):
     """Profilversion in die Einstellungen dieses Browsers übernehmen."""
     p = profiles.get_version(profile_id, version)
     storage.save_variables(p["variables"], workspace)
+    translations.loaded(p, workspace)
     storage.save_system_prompt(p["system_prompt"], workspace)
     storage.save_active_profile(p["id"], workspace)
-    return {"variables": storage.load_variables(workspace), "system_prompt": _prompt_response(workspace)}
+    return {"variables": translations.variables(workspace, lang), "system_prompt": _prompt_response(workspace)}
 
 
 @app.put("/api/profiles/{profile_id}/archived")

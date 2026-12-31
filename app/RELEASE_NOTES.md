@@ -2,7 +2,8 @@
 
 <!-- Hier pflegen. Aufbau: "## Abschnitt", "### Unterabschnitt" (z. B. eine Version), Stichpunkte mit "- ",
      sonst normaler Absatz. Neue Versionen oben unter "## Versionen" eintragen.
-     Der Text erscheint in der App beim Klick auf das Info-Symbol neben der Versionsnummer. -->
+     Der Text erscheint in der App beim Klick auf das Info-Symbol neben der Versionsnummer.
+     Die englische Fassung steht in RELEASE_NOTES.en.md und bekommt dieselben Versionen. -->
 
 ## Zusammenfassung
 
@@ -71,6 +72,14 @@ quackflow-F14 liest Werte aus PDF-Dokumenten aus. Anwender:innen legen fest, wel
 - Als Entwicklung möchte ich automatische Tests für App und PDF-Dienst, die bei jedem Push laufen, damit Änderungen nichts kaputt machen.
 
 ## Versionen
+
+### 1.18.0
+- Hinweise zu den Variablen sowie Beschreibungen und Notizen der Profile gibt es jetzt auf Deutsch und Englisch: Wer einen Text in einer Sprache ändert, überschreibt damit die andere Fassung. Das eigene Sprachmodell übersetzt im Hintergrund und holt nach, was ohne Verbindung liegen bleibt
+- Bei der Extraktion bekommt die KI weiterhin genau den Wortlaut, den jemand geschrieben hat
+- Unter „Übersetzungen“ steht zu jeder Übersetzung Quelle, Richtung, Zeitpunkt, Modell, Version der Anweisung und bei Profilen die Person
+
+### 1.17.0
+- Die ganze App gibt es jetzt auch auf Englisch: Der Knopf „EN“ oder „DE“ oben rechts schaltet die Sprache um, der Browser merkt sich die Wahl
 
 ### 1.16.3
 - Oben auf jeder Seite steht jetzt der Hinweis, dass quackflow-F14 ein Prototyp ist und gerade nutzerzentrierte Tests laufen
