@@ -16,7 +16,7 @@ import os
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, Response
@@ -36,6 +36,7 @@ from pipeline import process_pdf
 HERE = Path(__file__).parent
 # Versionsnummer steht in app/VERSION (bei jeder Änderung hochzählen), Release Notes in app/RELEASE_NOTES.md
 VERSION = (HERE / "VERSION").read_text(encoding="utf-8").strip()
+NOTES = {"de": "RELEASE_NOTES.md", "en": "RELEASE_NOTES.en.md"}
 BUILD = os.getenv("APP_BUILD", "").strip()  # im Cluster der Image-Tag (sha-…), nur in /api/health
 MAX_BYTES = config.MAX_UPLOAD_MB * 1024 * 1024
 
@@ -76,9 +77,9 @@ async def health():
 
 # ---------- Einstellungen ----------
 @app.get("/api/release-notes")
-def release_notes():
-    """Inhalt von app/RELEASE_NOTES.md für das Info-Fenster in der Kopfzeile."""
-    path = HERE / "RELEASE_NOTES.md"
+def release_notes(lang: Literal["de", "en"] = "de"):
+    """Inhalt von app/RELEASE_NOTES.md (oder der englischen Fassung) für das Info-Fenster in der Kopfzeile."""
+    path = HERE / NOTES[lang]
     return {"version": VERSION, "markdown": path.read_text(encoding="utf-8") if path.exists() else ""}
 
 

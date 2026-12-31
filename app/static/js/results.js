@@ -8,7 +8,7 @@ import { showPdf } from "./viewer.js";
 function formatValue(value, type) {
   if (value === null || value === undefined) return '<span class="null">–</span>';
   if (type === "boolean") return value ? "Ja" : "Nein";
-  if (type === "date" && /^\d{4}-\d{2}-\d{2}$/.test(value)) { const [y, m, d] = value.split("-"); return `${d}.${m}.${y}`; }
+  if (type === "date" && /^\d{4}-\d{2}-\d{2}$/.test(value)) { const [y, m, d] = value.split("-"); return (Lang.current === "en" ? [d, m, y].join("/") : `${d}.${m}.${y}`); }
   return esc(value);
 }
 
@@ -34,7 +34,7 @@ function row(r) {
     const values = { ...(r.values || {}), ...position };
     const cells = state.variables.map((v) => cell(r, v, values[v.name])).join("");
     const head = i === 0
-      ? `<td class="id">${r.id}</td><td class="file"><strong>${esc(r.filename)}</strong><span class="sub">${sub}</span></td>`
+      ? `<td class="id">${r.id}</td><td class="file"><strong translate="no">${esc(r.filename)}</strong><span class="sub">${sub}</span></td>`
       : '<td class="id"></td><td class="file"></td>';
     return `<tr class="${r.id === state.selectedId ? "selected" : ""}" data-id="${r.id}">${head}${cells}<td>${i === 0 ? statusCell(r) : ""}</td></tr>`;
   }).join("");
@@ -42,7 +42,7 @@ function row(r) {
 
 export function renderResults() {
   const { results, variables } = state;
-  $("res-head").innerHTML = `<tr><th>ID</th><th>Datei</th>${variables.map((v) => `<th>${esc(v.name)}</th>`).join("")}<th>Status</th></tr>`;
+  $("res-head").innerHTML = `<tr><th>ID</th><th>Datei</th>${variables.map((v) => `<th translate="no">${esc(v.name)}</th>`).join("")}<th>Status</th></tr>`;
   $("res-rows").innerHTML = results.map(row).join("");
   $("doc-count").textContent = results.length;
   $("empty").hidden = results.length > 0;
@@ -69,6 +69,7 @@ async function exportExcel() {
 }
 
 export function initResults() {
+  document.addEventListener("lang:change", renderResults);
   $("res-rows").addEventListener("click", (e) => {
     const tr = e.target.closest("tr[data-id]");
     if (tr) showPdf(state.results.find((r) => r.id === tr.dataset.id));

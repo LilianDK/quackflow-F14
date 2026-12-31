@@ -25,8 +25,10 @@ const archivedNewest = () => state.profiles.filter((p) => isNewest(p) && p.archi
 const isActiveProfile = (p) => active()?.profile_id === p.profile_id;
 
 const customerOf = (p) => p.customer || NO_CUSTOMER;
+const asIs = (text) => `<span translate="no">${esc(text)}</span>`;   // Eingaben werden nicht mit der Oberfläche übersetzt
+const customerHtml = (p) => (p.customer ? asIs(p.customer) : NO_CUSTOMER);
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const formatDate = (iso) => iso.split("-").reverse().join(".");
+const formatDate = (iso) => iso.split("-").reverse().join(Lang.current === "en" ? "/" : ".");
 const tag = (text, warn = false) => `<span class="acc-meta label${warn ? " profile-changed" : ""}">${esc(text)}</span>`;
 
 const FIELDS = ["name", "description", "type", "regex", "scope"];
@@ -58,7 +60,7 @@ export function renderProfile() {
   if (changed) say("");   // alte Erfolgsmeldung passt nicht mehr
   $("profile-count").textContent = allNewest().length;
   $("profile-loaded").innerHTML = p
-    ? `<span class="profile-loaded-name">${esc(customerOf(p))} · ${esc(p.name)}</span> <span class="profile-v">v${p.version}</span>`
+    ? `<span class="profile-loaded-name">${customerHtml(p)} · ${asIs(p.name)}</span> <span class="profile-v">v${p.version}</span>`
       + (changed ? tag("Geändert", true) : "") + (p !== newest ? tag("Ältere Version", true) : "") + (p.archived ? tag("Archiviert") : "") + (otherModel(p) ? tag("Anderes LLM", true) : "")
     : '<span class="profile-loaded-name">Noch nicht als Profil gespeichert</span>';
   // Ohne geladenes Profil ist "Als neues Profil speichern" der nächste Schritt
@@ -99,7 +101,7 @@ function search(text) {
 function groupByCustomer(list, itemHtml) {
   let last = null;
   return list.map((p) => {
-    const head = customerOf(p) === last ? "" : `<span class="label profile-group">${esc(customerOf(p))}</span>`;
+    const head = customerOf(p) === last ? "" : `<span class="label profile-group">${customerHtml(p)}</span>`;
     last = customerOf(p);
     return head + itemHtml(p);
   }).join("");
@@ -124,8 +126,8 @@ function renderManage() {
   const picked = byId(pickedId);
   const item = (p) => `
     <button type="button" class="profile-item" data-id="${esc(p.id)}" aria-pressed="${p.profile_id === picked?.profile_id}">
-      <span class="profile-item-name">${esc(p.name)} <span class="profile-v">v${p.version}</span>${isActiveProfile(p) ? tag("Geladen") : ""}${p.archived ? tag("Archiviert") : ""}${otherModel(p) ? tag("Anderes LLM", true) : ""}</span>
-      <span class="profile-item-desc">${sort === "customer" ? "" : `${esc(customerOf(p))} · `}${esc(p.description)}</span>
+      <span class="profile-item-name"><span translate="no">${esc(p.name)}</span> <span class="profile-v">v${p.version}</span>${isActiveProfile(p) ? tag("Geladen") : ""}${p.archived ? tag("Archiviert") : ""}${otherModel(p) ? tag("Anderes LLM", true) : ""}</span>
+      <span class="profile-item-desc">${sort === "customer" ? "" : `${customerHtml(p)} · `}${asIs(p.description)}</span>
     </button>`;
   const empty = !state.profiles.length;   // ohne Profile gibt es nichts zu suchen oder zu laden
   $("profile-browser").hidden = empty;
@@ -152,9 +154,9 @@ function renderDetail(p) {
   const versions = versionsOf(p.profile_id);
   const previous = versions.find((x) => x.version < p.version);
   $("load-detail").innerHTML = `
-    <span class="profile-customer">${esc(customerOf(p))}</span>
-    <h3>${esc(p.name)}</h3>
-    <p>${esc(p.description)}</p>
+    <span class="profile-customer">${customerHtml(p)}</span>
+    <h3 translate="no">${esc(p.name)}</h3>
+    <p translate="no">${esc(p.description)}</p>
     <h4 class="label">Versionen (${versions.length})</h4>
     <div class="profile-versions">${versions.map((x) => `
       <button type="button" class="profile-version-row" data-version-id="${esc(x.id)}" aria-pressed="${x.id === p.id}">
@@ -168,9 +170,9 @@ function renderDetail(p) {
       differences(previous, p).map((d) => `<li>${d}</li>`).join("")}</ul>` : ""}
     <h4 class="label">Variablen (${p.variables.length})</h4>
     <ul class="profile-vars">${p.variables.map((v) =>
-      `<li><span>${esc(v.name)}</span><span class="profile-var-type">${TYPES[v.type]}, ${SCOPES[v.scope]}</span></li>`).join("")}</ul>
+      `<li><span translate="no">${esc(v.name)}</span><span class="profile-var-type">${TYPES[v.type]}, ${SCOPES[v.scope]}</span></li>`).join("")}</ul>
     <h4 class="label">System-Prompt</h4>
-    <pre class="profile-prompt" tabindex="0">${esc(p.system_prompt)}</pre>`;
+    <pre class="profile-prompt" translate="no" tabindex="0">${esc(p.system_prompt)}</pre>`;
 }
 
 function differences(from, to) {
@@ -180,9 +182,9 @@ function differences(from, to) {
   const removed = from.variables.filter((v) => !find(to.variables, v));
   const edited = to.variables.filter((v) => { const old = find(from.variables, v); return old && varPrint(old) !== varPrint(v); });
   const list = [
-    added.length && `Neue Variablen: ${names(added)}`,
-    removed.length && `Entfernte Variablen: ${names(removed)}`,
-    edited.length && `Geänderte Variablen: ${names(edited)}`,
+    added.length && `Neue Variablen: <span translate="no">${names(added)}</span>`,
+    removed.length && `Entfernte Variablen: <span translate="no">${names(removed)}</span>`,
+    edited.length && `Geänderte Variablen: <span translate="no">${names(edited)}</span>`,
     from.system_prompt.trim() !== to.system_prompt.trim() && "System-Prompt geändert",
     from.llm !== to.llm && `LLM: <code>${esc(from.llm)}</code>, jetzt <code>${esc(to.llm)}</code>`,
   ].filter(Boolean);
@@ -271,7 +273,7 @@ function openSave(asVersion) {
   $("save-msg").textContent = "";
   const custom = state.systemPrompt.prompt !== state.systemPrompt.default;
   $("save-summary").innerHTML = `<strong>${plural(state.variables.length, "Variable", "Variablen")}:</strong> `
-    + `${state.variables.map((v) => esc(v.name)).join(", ") || "keine"}<br><strong>System-Prompt:</strong> ${custom ? "Angepasst" : "Standard"}`;
+    + `${state.variables.length ? asIs(state.variables.map((v) => v.name).join(", ")) : "keine"}<br><strong>System-Prompt:</strong> ${custom ? "Angepasst" : "Standard"}`;
   $("save-unsaved").hidden = !(hasUnsavedVars() || hasUnsavedPrompt());
   $("profile-save-dialog").showModal();
 }
@@ -301,6 +303,7 @@ async function submitSave(e) {
 }
 
 export function initProfiles() {
+  document.addEventListener("lang:change", renderProfile);
   onOpen("profiles", openManage);
   $("profile-start").addEventListener("click", () => {
     if (settingsAtRisk()) $("start-warn").hidden = false;

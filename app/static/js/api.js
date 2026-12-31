@@ -37,7 +37,7 @@ function form(fields) {
 
 export const api = {
   health: () => request("api/health"),
-  releaseNotes: () => request("api/release-notes"),
+  releaseNotes: (lang) => request(`api/release-notes?lang=${lang}`),
   getVariables: () => request("api/variables"),
   saveVariables: (variables) => request("api/variables", json("PUT", variables)),
   getSystemPrompt: () => request("api/system-prompt"),
